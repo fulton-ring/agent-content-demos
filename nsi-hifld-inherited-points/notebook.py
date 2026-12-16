@@ -197,7 +197,7 @@ def _(mo):
 
 
 @app.cell
-def _(nsi_counts, pd):
+def _(RESULTS, nsi_counts, pd):
     _c = nsi_counts.pivot_table(index="occ", columns="source", values="n", aggfunc="sum")
     _c = _c.fillna(0).astype(int)
     _c["total"] = _c.sum(axis=1)
@@ -212,6 +212,7 @@ def _(nsi_counts, pd):
             .T.assign(share_H=lambda d: (d.H / d.total).round(3)),
         ]
     )
+    source_table.to_csv(RESULTS / "source_by_occupancy.csv")
     source_table
     return (source_table,)
 
@@ -421,7 +422,7 @@ def _(gpd, hifld, nsi, pd):
 
 
 @app.cell
-def _(nsi_matched, pd):
+def _(RESULTS, nsi_matched, pd):
     _bands = [100, 250, 500]
     match_bands = pd.DataFrame(
         {
@@ -432,6 +433,7 @@ def _(nsi_matched, pd):
         }
     ).round(3)
     match_bands.insert(0, "records", nsi_matched.groupby(["occ", "source"]).size())
+    match_bands.to_csv(RESULTS / "nsi_records_near_hifld.csv")
     match_bands
     return (match_bands,)
 
@@ -670,7 +672,7 @@ def _(RESULTS, carry, plt):
         "not on roster": "#e0a458",
         "new (not in HIFLD)": "#9aa5ad",
     }
-    _fig, _ax = plt.subplots(figsize=(8, 4))
+    _fig, _ax = plt.subplots(figsize=(8, 4.6))
     for _i, _check in enumerate(_checks):
         _vals = [carry.carried_250m.get((layer, _check), float("nan")) for layer in _layers]
         _ax.bar(
@@ -683,7 +685,7 @@ def _(RESULTS, carry, plt):
     _ax.set_xticks(range(len(_layers)), [x.replace("_", " ") for x in _layers])
     _ax.set_ylabel("share with an NSI record within 250 m")
     _ax.set_ylim(0, 1)
-    _ax.legend(frameon=False, loc="upper right")
+    _ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=4)
     _ax.set_title("Share of facilities NSI 2026 carries, by what today's roster says")
     _ax.spines[["top", "right"]].set_visible(False)
     _fig.tight_layout()
@@ -762,14 +764,17 @@ def _(mo, traced):
     _lo = min(g / n for n, g, _ in _shares.values())
     _hi = max(g / n for n, g, _ in _shares.values())
     _up = max((g + r) / n for n, g, r in _shares.values())
-    mo.md(f"""
+    _text = f"""
     At 250 m, **{_n:,} NSI records trace to a HIFLD hospital, nursing home, school, college or
     prison. {_g:,} of them ({_g / _n:.1%}) sit on a facility that is gone** (HIFLD itself
     marks it closed, or the public school's NCES ID is gone with no school at the site). Across
     100–500 m that share runs from **{_lo:.1%} to {_hi:.1%}**. Another {_nr:,} records
-    ({_nr / _n:.1%}) sit on a nursing home or hospital CMS doesn't list, which makes
+    ({_nr / _n:.1%}) sit on a facility missing from an incomplete roster (CMS's hospital and
+    nursing home lists, the private school survey), which makes
     **{_up:.1%}** the upper bound.
-    """)
+    """
+    print(_text)
+    mo.md(_text)
     return
 
 
@@ -808,7 +813,7 @@ def _(hand, mo):
     _cc, _cn = _gone_at_site(hand.why == "not in CMS")
     _pc, _pn = _gone_at_site(hand.layer == "private_school")
     _uc, _un = _gone_at_site(hand.layer == "public_school")
-    mo.md(f"""
+    _text = f"""
     - **Hospitals HIFLD marks closed: {_hc} of {_hn}** no longer run a hospital at that
       point (closed, or moved to a new building). HIFLD's flag is right, and NSI carries them.
     - **Hospitals and nursing homes CMS doesn't list: {_cc} of {_cn}** are gone. Most are
@@ -817,7 +822,9 @@ def _(hand, mo):
       NCES ID gone: {_uc} of {_un}**.
 
     So "gone" is a firm count, and "not on roster" overstates closures several times over.
-    """)
+    """
+    print(_text)
+    mo.md(_text)
     return
 
 
