@@ -9,4 +9,4 @@
 - **Water for the 50 operating campuses:** municipal or district supplier: 29; unresolved (not located): 15; own heat-exchange right only: 2; own consumptive right: 2; unresolved: 2.
 - **OpenStreetMap:** skipped this run (QLever refused the query).
 
-Run time 3 s. Full table: `results/wa_data_centers.csv`.
+Run time 19 s. Full table: `results/wa_data_centers.csv`.
