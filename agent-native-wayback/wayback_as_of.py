@@ -520,8 +520,9 @@ def _(mo):
       that is the future.
     - **Unreachable hosts.** `answered` counts lookups that got any HTTP answer. A host that
       resets every connection shows 0.
-    - **Coverage is thin for exact URLs and early dates**, and Common Crawl's per-crawl indexes
-      only reach back to 2008 and miss most specific pages.
+    - **Coverage is thin for exact URLs and early dates**: see the hits by date above.
+    - **Run-to-run variation.** Arquivo.pt's extracted-text calls sometimes come back empty, so
+      mention counts move between runs.
     - **Text on a captured page can still be about later events** only if the capture is later,
       so the timestamp check is the whole guarantee; it does not stop a model recalling answers
       from its own training data.
