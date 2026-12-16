@@ -116,4 +116,12 @@ five pages' text.
 - Ten questions and 15 URLs are a smoke test, not a benchmark. No LLM agent was run; the reader is a
   mention counter.
 
-![Notebook output](screenshot.png)
+## Reproducibility
+
+A second full run (the notebook exported to HTML an hour later) gave the same headline numbers:
+10 of 10 locked answers, 5 of 10 differing, 63 of 75 on or before the date, and Arquivo.pt
+`closest=` later for 40. The Wayback Availability API's count moved from 41 to 39, because its
+closest capture changes as captures are added. The screenshots are from that second run.
+
+![Coverage per backend](screenshot-coverage.png)
+![First ten rows of the answers table](screenshot-answers.png)

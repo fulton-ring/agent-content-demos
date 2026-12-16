@@ -503,7 +503,7 @@ def _(OUT_DIR, Path, mo, qa):
         f"search call latency (before reading page text): median "
         f"{qa['search_s'].median():.2f} s, max {qa['search_s'].max():.2f} s"
     )
-    mo.vstack([mo.md("### Answers"), mo.ui.table(qa.drop(columns=["urls"]))])
+    mo.vstack([mo.md("### Answers"), mo.ui.table(qa.drop(columns=["urls"]), page_size=20)])
     return
 
 
