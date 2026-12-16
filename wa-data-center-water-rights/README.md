@@ -1,0 +1,117 @@
+# How many data centers does Washington have, and which water rights serve them?
+
+Issue [#337](https://github.com/fulton-ring/agent-content-demos/issues/337). In December 2026 the Department of
+Ecology told the legislature that "industry trackers suggest that there may be between 82 and 121 data centers in
+Washington State" and that it could find water data for three
+([publication 26-01-015](https://apps.ecology.wa.gov/publications/documents/2601015.pdf)). We test whether public
+records close that gap. We build a named list of campuses, each with a source. We locate the campuses through
+Ecology's own facility database. Then we look up each campus's water rights in Ecology's open Water Rights Tracking
+System and its water supplier in the Department of Health's service-area map.
+
+## Result
+
+From a clean run on 2026-12-16 (`results/summary.md`):
+
+| | Campuses |
+|---|---:|
+| Operating, status confirmed, with a primary record (low) | **38** |
+| Operating, any source (middle) | **50** |
+| Operating, under construction or planned (high) | **69** |
+| Closed | 3 |
+
+- **We count campuses, but the trackers count buildings.** Cleanview's 82 is buildings on 33 campuses (24 operating,
+  3 under construction, 6 planned). We list 50 operating campuses. Data Center Map's 121 (now 125) "facilities"
+  counts each building or hall. In Quincy it has 32 facilities and we have 8 campuses.
+- **The best primary record for counting is Ecology's own.** 17 of our campuses hold an air permit on Ecology's
+  [data-center air-quality page](https://ecology.wa.gov/air-climate/air-quality/data-centers). Ecology's open
+  Facility/Site database has 48 records whose name says "data center". 37 of them tie to a campus on our list and
+  locate it. The other 11 are leads we couldn't confirm. The report's count used neither source.
+- **Ecology's three water rights come back exactly from the open data.** They are G3-QB0044(B) (H5 Data Centers
+  Quincy, 227.5 acre-feet a year) and G3-QB1219(G) and G3-QB1313(D) (Hyscale Data Centers Quincy, 55 each). The
+  two Hyscale rights serve one campus, so two campuses hold a consumptive right of their own, as the report's
+  findings say.
+- **There are four more active operator records:**
+  - Sabey (G3-30623, Quincy, 16,000 gal/min) and TierPoint (G3-30604C, Liberty Lake) hold heat-exchange rights.
+    They return the water, so 0 acre-feet is consumed.
+  - Vantage has a pending application for 300 acre-feet in Quincy (G3-QB1724, accepted 2017).
+  - Microsoft has an irrigation right temporarily donated to trust water (CG4-31064@1). It doesn't serve a data
+    center.
+  - Microsoft, Yahoo and Intuit each changed their Quincy Basin commercial/industrial permits to irrigation
+    between 2014 and 2018.
+- **Water for the 50 operating campuses:**
+
+  | Water source | Campuses |
+  |---|---:|
+  | A municipal or district supplier, from a source or a DOH service area | 29 |
+  | Own consumptive right (both are also inside Quincy's service area) | 2 |
+  | Own heat-exchange right only (also inside a supplier's area) | 2 |
+  | Located but outside any Group A system: Serverfarm TiTAN and WeHash, both near Moses Lake | 2 |
+  | Not located, so unresolved | 15 |
+
+  All 8 Quincy campuses sit inside the City of Quincy's service area, and 9 operating campuses have a supplier
+  named in a source. The supplier being known doesn't mean the volume is: the City of Quincy and the East
+  Wenatchee Water District didn't give Ecology numbers, and nothing here adds them.
+- **The gap by market** (`results/tracker_markets.csv`): Data Center Map lists 7 facilities in Walla Walla,
+  5 in Prosser, 2 each in Pasco, Yakima and Bellingham, and 1 in Everett. We found no operating campus with a
+  citable source in any of those markets. Those are the facilities our list is missing.
+
+**Cost:** $0. Every source is free; no model or paid service is used. A run takes about 20 seconds.
+
+## How to run
+
+```bash
+./run.sh
+```
+
+This needs [uv](https://docs.astral.sh/uv/). It runs `notebook.py` as a script and writes `results/`. Downloads are
+cached in `~/.cache/wa-data-center-water` (set `WADC_CACHE` to move it; `WADC_RESULTS` moves the results). To read
+the notebook with its tables: `uv run marimo edit notebook.py`. The notebook also reads
+`../us-substations-verified/dataset/us_substations.csv` from this repo.
+
+## Data
+
+| Source | What we take |
+|---|---|
+| `facilities.csv` (ours) | 72 campuses, hand-built in December 2026. Each row has a source URL and a quote: operator pages, Ecology permits, county and city permits, press, and five rows that rest on a tracker |
+| Ecology [air-quality data-center page](https://ecology.wa.gov/air-climate/air-quality/data-centers) | Air approval orders, copied into `facilities.csv` |
+| Ecology Facility/Site, `WAECY_Geoservices/ECY` (ArcGIS) | Facility IDs, coordinates, and records named "data center" |
+| Ecology Water Rights, `WAECY_Geoservices/WR` (ArcGIS) | Tracking-system rows (layer 10) and places of use (layer 6) |
+| DOH [Drinking Water Service Areas](https://services8.arcgis.com/rGGrs6HCnw87OFOT/arcgis/rest/services/Drinking_Water_Service_Areas/FeatureServer) | Group A current service areas |
+| Census Bureau geocoder | Points for street addresses not otherwise located |
+| OpenStreetMap through [QLever](https://qlever.dev) | `telecom=data_center` / `building=data_center` in Washington, as an independent check |
+| Tracker pages (Data Center Map, Cleanview, Baxtel), read 2026-12-16 | Totals and Data Center Map's counts by market, typed into the notebook |
+
+We keep only organisation names from the water-rights table, which also holds private individuals.
+
+## What didn't work, and what this doesn't show
+
+- **OpenStreetMap check: skipped in the published run.** QLever meters query time per client, and every attempt
+  from our environment over about an hour found the shared budget spent (HTTP 429). The notebook runs the check when
+  QLever answers, and otherwise says it skipped it. Overpass mirrors timed out. Overture's buildings have no
+  data-center class. Its infrastructure layer has one Washington data center, and its places layer is business
+  listings.
+- **Power utility: dropped.** HIFLD Next's Electric Retail Service Territories put Seattle and Kent campuses in
+  "City of Milton" territory, because its polygons are partly built from whole counties. It can't name a campus's
+  utility.
+- **15 operating campuses have no location.** These are eight Salcido crypto sites, three Colocation Northwest
+  suites, and the Charter, Rocky Beach and RS Manager air permits. So we can't place them in a water system.
+- **Planned campuses are thin.** Six Klickitat County rows are interconnection-queue entries or proposals, not
+  projects.
+- **Some rows may be the same campus.** In Tukwila, Centersquare SEA1, DataBank SEA2, Digital Fortress and EdgeConneX
+  sit on or next to Sabey's Intergate.Seattle. We keep them as separate operators' facilities.
+- **Water volumes.** A right's acre-feet is a ceiling, not use. Ecology's reported use, the city's billing records
+  and construction water are not in any open layer we found.
+- **Seattle colocation is undercounted.** The Puget Sound Clean Air Agency's generator registrations would likely
+  add campuses. We didn't reach them in this run.
+
+## Files
+
+- `notebook.py`: the marimo notebook. It covers the question, each step, and the results.
+- `facilities.csv`: our named list (input).
+- `results/wa_data_centers.csv`: one row per campus, with location source, water system, own rights and water class.
+- `results/operator_water_rights.csv`: every tracking-system row held by a data-center operator.
+- `results/count.csv`, `water_summary.csv`, `campuses_vs_cleanview.csv`, `tracker_markets.csv`, `summary.md`.
+
+Before building the list we looked at the open lists our earlier spikes used. The Data Center Atlas archive in
+`datacenter-substation-distance/` has only two Washington sites (Bitdeer and Keel). PNNL's IM3 atlas is built from
+the same OpenStreetMap tag we query (see `data-center-metro-hazard/`).
