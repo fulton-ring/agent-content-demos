@@ -11,6 +11,7 @@ def _():
     import time
     import zipfile
     from concurrent.futures import ThreadPoolExecutor
+    from contextlib import closing
     from pathlib import Path
 
     import geopandas as gpd
@@ -19,7 +20,7 @@ def _():
     import pandas as pd
     import requests
 
-    return Path, ThreadPoolExecutor, gpd, mo, os, pd, plt, requests, sqlite3, time, zipfile
+    return Path, ThreadPoolExecutor, closing, gpd, mo, os, pd, plt, requests, sqlite3, time, zipfile
 
 
 @app.cell
@@ -120,7 +121,7 @@ def _(mo):
 
 
 @app.cell
-def _(CACHE, STATES, ThreadPoolExecutor, pd, requests, sqlite3, time):
+def _(CACHE, STATES, ThreadPoolExecutor, closing, pd, requests, sqlite3, time):
     def fetch_state(st: str) -> str:
         """Download one state's GeoPackage, keep the rows we need, delete the file."""
         rows_file = CACHE / f"nsi_{st}_critical.parquet"
@@ -149,7 +150,8 @@ def _(CACHE, STATES, ThreadPoolExecutor, pd, requests, sqlite3, time):
                 time.sleep(30 * (attempt + 1))
         else:
             raise RuntimeError(f"{st}: download failed four times")
-        with sqlite3.connect(gpkg) as db:
+        # closing(): sqlite3's own context manager commits but leaves the file open.
+        with closing(sqlite3.connect(gpkg)) as db:
             rows = pd.read_sql(f"select {cols} from nsi where {where}", db)
             counts = pd.read_sql(
                 "select substr(occtype, 1, instr(occtype || '-', '-') - 1) as occ, source, "
