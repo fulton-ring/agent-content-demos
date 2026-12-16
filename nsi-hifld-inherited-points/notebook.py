@@ -15,10 +15,11 @@ def _():
 
     import geopandas as gpd
     import marimo as mo
+    import matplotlib.pyplot as plt
     import pandas as pd
     import requests
 
-    return Path, ThreadPoolExecutor, gpd, mo, os, pd, requests, sqlite3, time, zipfile
+    return Path, ThreadPoolExecutor, gpd, mo, os, pd, plt, requests, sqlite3, time, zipfile
 
 
 @app.cell
@@ -41,10 +42,59 @@ def _(Path, os):
     CACHE.mkdir(parents=True, exist_ok=True)
     RESULTS = Path(__file__).parent / "results"
     RESULTS.mkdir(exist_ok=True)
-    ALL_STATES = (
-        "AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH "
-        "NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY"
-    ).split()
+    ALL_STATES = [
+        "AL",
+        "AK",
+        "AZ",
+        "AR",
+        "CA",
+        "CO",
+        "CT",
+        "DE",
+        "DC",
+        "FL",
+        "GA",
+        "HI",
+        "ID",
+        "IL",
+        "IN",
+        "IA",
+        "KS",
+        "KY",
+        "LA",
+        "ME",
+        "MD",
+        "MA",
+        "MI",
+        "MN",
+        "MS",
+        "MO",
+        "MT",
+        "NE",
+        "NV",
+        "NH",
+        "NJ",
+        "NM",
+        "NY",
+        "NC",
+        "ND",
+        "OH",
+        "OK",
+        "OR",
+        "PA",
+        "RI",
+        "SC",
+        "SD",
+        "TN",
+        "TX",
+        "UT",
+        "VT",
+        "VA",
+        "WA",
+        "WV",
+        "WI",
+        "WY",
+    ]
     _env = os.environ.get("NSI_STATES", "all")
     STATES = ALL_STATES if _env == "all" else _env.upper().split(",")
     assert set(STATES) <= set(ALL_STATES), f"unknown state in NSI_STATES={_env}"
@@ -85,7 +135,9 @@ def _(CACHE, STATES, ThreadPoolExecutor, pd, requests, sqlite3, time):
         for attempt in range(4):
             try:
                 with requests.get(
-                    f"https://nsi.sec.usace.army.mil/nsiapi/files/{st}.gpkg", stream=True, timeout=120
+                    f"https://nsi.sec.usace.army.mil/nsiapi/files/{st}.gpkg",
+                    stream=True,
+                    timeout=120,
                 ) as r:
                     r.raise_for_status()
                     with open(gpkg, "wb") as f:
@@ -153,9 +205,9 @@ def _(nsi_counts, pd):
         [
             _c.loc[[o for o in _critical if o in _c.index]],
             _c.drop(_critical, errors="ignore").sort_values("H", ascending=False).head(6),
-            _c.sum().to_frame("all occupancy types").T.assign(
-                share_H=lambda d: (d.H / d.total).round(3)
-            ),
+            _c.sum()
+            .to_frame("all occupancy types")
+            .T.assign(share_H=lambda d: (d.H / d.total).round(3)),
         ]
     )
     source_table
@@ -221,7 +273,8 @@ def _(CACHE, STATES, gpd, pd, requests):
         "hospital": "hospitals-3/hospitals-3/v1.1.1/geoparquet/hospitals-3.parquet",
         "nursing_home": "nursing-homes/nursing-homes/v1.0.0/geoparquet/nursing-homes.parquet",
         "public_school": "public-schools/public-schools/v1.0.0/geoparquet/public-schools.parquet",
-        "private_school": "private-schools/private-schools/v1.0.0/geoparquet/private-schools.parquet",
+        "private_school": "private-schools/private-schools/v1.0.0/geoparquet/"
+        "private-schools.parquet",
         "college": "colleges-and-universities/colleges-and-universities/v1.0.0/geoparquet/"
         "colleges-and-universities.parquet",
         "prison": "prison-boundaries-1/prison-boundaries-1/v1.0.0/geoparquet/"
@@ -312,17 +365,20 @@ def _(STATES, cached, gpd, pd, zipfile):
         f"zip://{cached(f'{_edge}/EDGE_GEOCODE_PRIVATESCH_2324.zip', 'EDGE_PRIVATE_2324.zip')}"
         "!EDGE_GEOCODE_PRIVATESCH_2324.shp",
         ignore_geometry=True,
-    ).rename(columns={"PPIN": "nces_id", "NAME": "name", "STATE": "state", "LAT": "lat", "LON": "lon"})
-    _schools = pd.concat(
-        [_pub.assign(layer="public_school"), _priv.assign(layer="private_school")]
+    ).rename(
+        columns={"PPIN": "nces_id", "NAME": "name", "STATE": "state", "LAT": "lat", "LON": "lon"}
     )
+    _schools = pd.concat([_pub.assign(layer="public_school"), _priv.assign(layer="private_school")])
     _schools = _schools[_schools.state.isin(STATES)]
     nces = gpd.GeoDataFrame(
         _schools[["layer", "nces_id", "name"]],
         geometry=gpd.points_from_xy(_schools.lon.astype(float), _schools.lat.astype(float)),
         crs=4326,
     ).to_crs(5070)
-    print(f"CMS nursing homes {len(cms_nh):,}, CMS hospitals {len(cms_hosp):,}, NCES schools {len(nces):,}")
+    print(
+        f"CMS nursing homes {len(cms_nh):,}, CMS hospitals {len(cms_hosp):,}, "
+        f"NCES schools {len(nces):,}"
+    )
     return cms_hosp, cms_nh, nces
 
 
@@ -348,9 +404,7 @@ def _(gpd, hifld, nsi, pd):
         "EDU1": ["public_school", "private_school"],
         "EDU2": ["college"],
     }
-    _pts = gpd.GeoDataFrame(
-        nsi, geometry=gpd.points_from_xy(nsi.x, nsi.y), crs=4326
-    ).to_crs(5070)
+    _pts = gpd.GeoDataFrame(nsi, geometry=gpd.points_from_xy(nsi.x, nsi.y), crs=4326).to_crs(5070)
     _out = []
     for _occ, _layers in _pairs.items():
         _left = _pts[_pts.occ == _occ]
@@ -407,18 +461,20 @@ def _(mo):
     mo.md(r"""
     ## 5. Is each HIFLD facility still there?
 
-    For every HIFLD facility we decide one of three things:
+    For every HIFLD facility we decide one of four things:
 
-    - **gone**: HIFLD itself marks it closed or inactive, or it isn't on today's roster.
-    - **current**: today's roster has it (for nursing homes, a CMS home within 250 m or the
-      same name in the state; for hospitals, the same name in the same ZIP, or in the state).
-    - **unchecked**: no roster covers it: assisted living, hospital types CMS doesn't list
-      completely (psychiatric, rehabilitation, long-term care, military, and so on), colleges and
-      open prisons.
-
-    A facility that isn't on today's roster isn't proof it closed: it may have been renamed or
-    lost its Medicare certification. So we report two numbers: **firm** (HIFLD or NCES says it
-    closed or the ID is gone) and **all gone** (firm plus not found on the CMS roster).
+    - **current**: today's roster has it. Schools: the NCES ID is on the roster, or another
+      NCES school sits within 250 m (a new ID at the same site). Nursing homes: a CMS home within
+      250 m, or the same name in the state. Hospitals: the same name or street address in the
+      same ZIP, or the same name in the state.
+    - **gone**: HIFLD itself marks it closed, or a school's NCES ID is off the roster with no
+      NCES school within 250 m.
+    - **not on roster**: a nursing home or general hospital that CMS doesn't list. That isn't
+      proof it closed: a spot check of the first states found mostly renamed homes, group homes
+      CMS never certifies, long-term acute care hospitals (CMS's general file leaves them out)
+      and campuses billed under a parent hospital. We report it as an upper bound only.
+    - **unchecked**: no roster covers it: assisted living, other hospital types (psychiatric,
+      rehabilitation, military and so on), colleges and prisons HIFLD lists as open.
     """)
     return
 
@@ -431,8 +487,12 @@ def _(cms_hosp, cms_nh, gpd, hifld, nces, pd):
 
     def norm(s: pd.Series) -> pd.Series:
         return (
-            s.fillna("").str.lower().str.replace(r"[^a-z0-9 ]", " ", regex=True)
-            .str.replace(_drop, " ", regex=True).str.split().str.join(" ")
+            s.fillna("")
+            .str.lower()
+            .str.replace(r"[^a-z0-9 ]", " ", regex=True)
+            .str.replace(_drop, " ", regex=True)
+            .str.split()
+            .str.join(" ")
         )
 
     def name_found(names: pd.Series, groups: pd.Series, roster: pd.DataFrame, by: str) -> pd.Series:
@@ -457,13 +517,20 @@ def _(cms_hosp, cms_nh, gpd, hifld, nces, pd):
     fac.loc[_closed, ["check", "why"]] = ["gone", "closed per HIFLD"]
     _acute = _h & ~_closed & fac.kind.isin(["GENERAL ACUTE CARE", "CRITICAL ACCESS"])
     _a = fac[_acute]
-    _in_zip = name_found(_a.name, _a.zip, cms_hosp, "zip")
+
+    # Same ZIP and the same house number and first street word also counts as a match.
+    def _street_key(zips: pd.Series, addresses: pd.Series) -> pd.Series:
+        return zips + " " + addresses.fillna("").str.upper().str.split().str[:2].str.join(" ")
+
+    _cms_keys = set(_street_key(cms_hosp.zip, cms_hosp.address))
+    _same_street = _street_key(_a.zip, _a.address).isin(_cms_keys)
+    _in_zip = name_found(_a.name, _a.zip, cms_hosp, "zip") | _same_street
     _in_state = name_found(_a.name, _a.state, cms_hosp, "state")
     fac.loc[_in_zip[_in_zip].index, ["check", "why"]] = ["current", "CMS, same ZIP"]
     _else = _in_state & ~_in_zip
     fac.loc[_else[_else].index, ["check", "why"]] = ["current", "CMS, same state"]
     _miss = ~_in_zip & ~_in_state
-    fac.loc[_miss[_miss].index, ["check", "why"]] = ["gone", "not in CMS"]
+    fac.loc[_miss[_miss].index, ["check", "why"]] = ["not on roster", "not in CMS"]
 
     # Nursing homes (not assisted living): a CMS home within 250 m, or the same name in the state.
     _n = fac[(fac.layer == "nursing_home") & (fac.kind == "NURSING HOME")]
@@ -476,18 +543,25 @@ def _(cms_hosp, cms_nh, gpd, hifld, nces, pd):
     _else = _named & ~_near_ok
     fac.loc[_else[_else].index, ["check", "why"]] = ["current", "CMS, same name in state"]
     _miss = ~_near_ok & ~_named
-    fac.loc[_miss[_miss].index, ["check", "why"]] = ["gone", "not in CMS"]
+    fac.loc[_miss[_miss].index, ["check", "why"]] = ["not on roster", "not in CMS"]
 
-    # Schools: HIFLD status first (2 closed, 6 inactive, 7 future), then the ID on NCES's roster.
+    # Schools: the ID on NCES's current roster; failing that, another NCES school within 250 m
+    # (a new ID at the same site); failing both, gone.
     for _layer in ["public_school", "private_school"]:
-        _s = fac.layer == _layer
-        _ids = set(nces[nces.layer == _layer].nces_id)
-        _closed = _s & fac.status.isin(["2", "6", "7"])
-        fac.loc[_closed, ["check", "why"]] = ["gone", "closed or inactive per HIFLD"]
-        _on = _s & ~_closed & fac.native_id.isin(_ids)
-        fac.loc[_on, ["check", "why"]] = ["current", "NCES ID on roster"]
-        _off = _s & ~_closed & ~fac.native_id.isin(_ids)
-        fac.loc[_off, ["check", "why"]] = ["gone", "NCES ID not on roster"]
+        _roster = nces[nces.layer == _layer]
+        _s = fac[fac.layer == _layer]
+        _on = _s.native_id.isin(set(_roster.nces_id))
+        _j = gpd.sjoin_nearest(_s[["geometry"]], _roster[["geometry"]], max_distance=250)
+        _site = _s.index.isin(_j.index) & ~_on
+        _closed_flag = _s.status.isin(["2", "6"])
+        fac.loc[_s.index[_on], ["check", "why"]] = ["current", "NCES ID on roster"]
+        fac.loc[_s.index[_site], ["check", "why"]] = ["current", "new NCES ID at same site"]
+        _gone = ~_on & ~_site
+        fac.loc[_s.index[_gone & _closed_flag], ["check", "why"]] = ["gone", "closed per HIFLD"]
+        fac.loc[_s.index[_gone & ~_closed_flag], ["check", "why"]] = [
+            "gone",
+            "NCES ID not on roster",
+        ]
 
     # Prisons and colleges: HIFLD's own status only.
     fac.loc[(fac.layer == "prison") & (fac.status == "CLOSED"), ["check", "why"]] = [
@@ -499,7 +573,7 @@ def _(cms_hosp, cms_nh, gpd, hifld, nces, pd):
         "not active per HIFLD",
     ]
     fac.groupby(["layer", "check", "why"]).size().to_frame("facilities")
-    return (fac,)
+    return fac, name_found
 
 
 @app.cell
@@ -514,13 +588,14 @@ def _(mo):
 
     As a control we take facilities on today's roster that **HIFLD doesn't have**: NCES school
     IDs missing from HIFLD's school layers, and CMS nursing homes with no HIFLD point within
-    250 m. If NSI found facilities on its own, it would carry these about as often as HIFLD's.
+    250 m and no HIFLD nursing home of the same name in the state. If NSI found facilities on
+    its own, it would carry these about as often as HIFLD's.
     """)
     return
 
 
 @app.cell
-def _(fac, gpd, nces, cms_nh, nsi_pts, pd, prisons_with_nsi, RESULTS):
+def _(RESULTS, cms_nh, fac, gpd, name_found, nces, nsi_pts, pd, prisons_with_nsi):
     _occ_of = {
         "hospital": "COM6",
         "nursing_home": "RES6",
@@ -532,23 +607,29 @@ def _(fac, gpd, nces, cms_nh, nsi_pts, pd, prisons_with_nsi, RESULTS):
     def nearest_nsi(points: gpd.GeoDataFrame, occ: str) -> pd.Series:
         """Distance in metres from each point to the nearest NSI record of one occupancy type."""
         j = gpd.sjoin_nearest(
-            points[["geometry"]], nsi_pts[nsi_pts.occ == occ][["geometry"]],
-            how="left", max_distance=5000, distance_col="d",
+            points[["geometry"]],
+            nsi_pts[nsi_pts.occ == occ][["geometry"]],
+            how="left",
+            max_distance=5000,
+            distance_col="d",
         )
         return j.groupby(level=0).d.min().reindex(points.index).fillna(float("inf"))
 
-    fac["nsi_dist"] = float("inf")
+    _fac = fac.assign(nsi_dist=float("inf"))
     for _layer, _occ in _occ_of.items():
-        _m = fac.layer == _layer
-        fac.loc[_m, "nsi_dist"] = nearest_nsi(fac[_m], _occ)
-    fac.loc[fac.hid.isin(prisons_with_nsi.hid), "nsi_dist"] = 0.0
+        _m = _fac.layer == _layer
+        _fac.loc[_m, "nsi_dist"] = nearest_nsi(_fac[_m], _occ)
+    _fac.loc[_fac.hid.isin(prisons_with_nsi.hid), "nsi_dist"] = 0.0
 
     # Control: facilities on today's roster that HIFLD doesn't have.
     _new_pub = nces[(nces.layer == "public_school") & ~nces.nces_id.isin(fac.native_id)]
     _new_priv = nces[(nces.layer == "private_school") & ~nces.nces_id.isin(fac.native_id)]
     _hifld_nh = fac[fac.layer == "nursing_home"][["geometry"]]
     _nh_near = gpd.sjoin_nearest(cms_nh, _hifld_nh, how="left", max_distance=250)
-    _new_nh = cms_nh[~cms_nh.index.isin(_nh_near[_nh_near.index_right.notna()].index)]
+    _no_point = ~cms_nh.index.isin(_nh_near[_nh_near.index_right.notna()].index)
+    _hifld_names = fac[fac.layer == "nursing_home"]
+    _no_name = ~name_found(cms_nh.name, cms_nh.state, _hifld_names, "state")
+    _new_nh = cms_nh[_no_point & _no_name]
     new_fac = pd.concat(
         [
             pd.DataFrame({"layer": "public_school", "nsi_dist": nearest_nsi(_new_pub, "EDU1")}),
@@ -557,7 +638,7 @@ def _(fac, gpd, nces, cms_nh, nsi_pts, pd, prisons_with_nsi, RESULTS):
         ]
     ).assign(check="new (not in HIFLD)")
 
-    _all = pd.concat([fac[["layer", "check", "nsi_dist"]], new_fac])
+    _all = pd.concat([_fac[["layer", "check", "nsi_dist"]], new_fac])
     carry = (
         _all.groupby(["layer", "check"])
         .nsi_dist.agg(
@@ -571,6 +652,38 @@ def _(fac, gpd, nces, cms_nh, nsi_pts, pd, prisons_with_nsi, RESULTS):
     carry.to_csv(RESULTS / "carry_rates.csv")
     carry
     return (carry,)
+
+
+@app.cell
+def _(RESULTS, carry, plt):
+    _layers = ["hospital", "nursing_home", "public_school", "private_school"]
+    _checks = ["current", "gone", "not on roster", "new (not in HIFLD)"]
+    _colors = {
+        "current": "#2a6f97",
+        "gone": "#c8553d",
+        "not on roster": "#e0a458",
+        "new (not in HIFLD)": "#9aa5ad",
+    }
+    _fig, _ax = plt.subplots(figsize=(8, 4))
+    for _i, _check in enumerate(_checks):
+        _vals = [carry.carried_250m.get((layer, _check), float("nan")) for layer in _layers]
+        _ax.bar(
+            [x + (_i - 1.5) * 0.2 for x in range(len(_layers))],
+            _vals,
+            width=0.2,
+            label=_check,
+            color=_colors[_check],
+        )
+    _ax.set_xticks(range(len(_layers)), [x.replace("_", " ") for x in _layers])
+    _ax.set_ylabel("share with an NSI record within 250 m")
+    _ax.set_ylim(0, 1)
+    _ax.legend(frameon=False, loc="upper right")
+    _ax.set_title("Share of facilities NSI 2026 carries, by what today's roster says")
+    _ax.spines[["top", "right"]].set_visible(False)
+    _fig.tight_layout()
+    _fig.savefig(RESULTS / "carry_rates.png", dpi=150)
+    _fig
+    return
 
 
 @app.cell
@@ -593,7 +706,8 @@ def _(RESULTS, fac, gpd, nsi_matched, nsi_pts, pd):
         _rows.append(_t.assign(band=_band))
     _prisons = fac[fac.layer == "prison"].set_geometry("boundary")
     _p = gpd.sjoin(
-        nsi_pts[nsi_pts.source == "H"], _prisons[["hid", "check", "why", "boundary"]],
+        nsi_pts[nsi_pts.source == "H"],
+        _prisons[["hid", "check", "why", "boundary"]],
         predicate="within",
     ).drop_duplicates("fd_id")
     for _band in [100, 250, 500]:
@@ -601,20 +715,24 @@ def _(RESULTS, fac, gpd, nsi_matched, nsi_pts, pd):
     traced = pd.concat(_rows, ignore_index=True)
 
     _h_total = nsi_pts[nsi_pts.source == "H"].groupby("occ").size()
-    headline = (
-        traced.groupby(["band", "layer", "check"]).size().unstack("check", fill_value=0)
-    )
+    headline = traced.groupby(["band", "layer", "check"]).size().unstack("check", fill_value=0)
     headline["traced"] = headline.sum(axis=1)
+    for _col in ["current", "gone", "not on roster", "unchecked"]:
+        if _col not in headline:
+            headline[_col] = 0
     headline["gone_share"] = (headline.gone / headline.traced).round(3)
+    headline["upper_share"] = ((headline.gone + headline["not on roster"]) / headline.traced).round(
+        3
+    )
     headline.to_csv(RESULTS / "nsi_records_by_check.csv")
 
-    _gone = traced[(traced.band == 250) & (traced.check == "gone")]
+    _gone = traced[(traced.band == 250) & traced.check.isin(["gone", "not on roster"])]
     gone_list = (
         _gone.groupby("hid")
         .size()
         .rename("nsi_records")
         .to_frame()
-        .join(fac.set_index("hid")[["layer", "name", "city", "state", "why"]])
+        .join(fac.set_index("hid")[["layer", "name", "city", "state", "check", "why"]])
         .sort_values(["layer", "state", "name"])
     )
     gone_list.to_csv(RESULTS / "gone_facilities_in_nsi.csv")
@@ -624,34 +742,28 @@ def _(RESULTS, fac, gpd, nsi_matched, nsi_pts, pd):
 
 
 @app.cell
-def _(carry, headline, mo, traced):
+def _(mo, traced):
     _t = traced.drop_duplicates(["band", "fd_id"])
-    _by_band = {
-        b: (
-            len(_t[_t.band == b]),
-            (_t[_t.band == b].check == "gone").sum(),
-            _t[(_t.band == b) & (_t.check == "gone")].why.isin(
-                ["closed per HIFLD", "closed or inactive per HIFLD", "NCES ID not on roster",
-                 "not active per HIFLD"]
-            ).sum(),
+    _shares = {}
+    for _b in [100, 250, 500]:
+        _x = _t[_t.band == _b]
+        _shares[_b] = (
+            len(_x),
+            int((_x.check == "gone").sum()),
+            int((_x.check == "not on roster").sum()),
         )
-        for b in [100, 250, 500]
-    }
-    _n, _g, _firm = _by_band[250]
-    _lo = min(v[2] / v[0] for v in _by_band.values())
-    _hi = max(v[1] / v[0] for v in _by_band.values())
-    _hosp = headline.loc[250].loc["hospital"] if "hospital" in headline.loc[250].index else None
+    _n, _g, _nr = _shares[250]
+    _lo = min(g / n for n, g, _ in _shares.values())
+    _hi = max(g / n for n, g, _ in _shares.values())
+    _up = max((g + r) / n for n, g, r in _shares.values())
     mo.md(f"""
     At 250 m, **{_n:,} NSI records trace to a HIFLD hospital, nursing home, school, college or
-    prison. {_g:,} of them ({_g / _n:.1%}) sit on a facility that is gone**: {_firm:,} firmly
-    (HIFLD or NCES says closed, or the ID is off the roster) and {_g - _firm:,} not found on
-    the CMS roster. Across 100–500 m and firm-to-all, the share runs from **{_lo:.1%} to
-    {_hi:.1%}**.
-
-    Carry rates at 250 m (share of facilities with an NSI record of the right type):
-
-    {carry.reset_index().to_markdown(index=False) if hasattr(carry, "reset_index") else ""}
-    """) if _hosp is not None else mo.md("No hospital records traced.")
+    prison. {_g:,} of them ({_g / _n:.1%}) sit on a facility that is gone** (HIFLD itself
+    marks it closed, or the school's NCES ID is gone with no school at the site). Across
+    100–500 m that share runs from **{_lo:.1%} to {_hi:.1%}**. Another {_nr:,} records
+    ({_nr / _n:.1%}) sit on a nursing home or hospital CMS doesn't list, which makes
+    **{_up:.1%}** the upper bound.
+    """)
     return
 
 
