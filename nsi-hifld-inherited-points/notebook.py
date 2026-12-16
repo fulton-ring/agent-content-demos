@@ -313,7 +313,8 @@ def _(CACHE, STATES, gpd, pd, requests):
                 crs=5070,
             )
         )
-    hifld = pd.concat(_frames, ignore_index=True)
+    # 85 colleges appear twice under one IPEDS ID; keep one row per facility.
+    hifld = pd.concat(_frames, ignore_index=True).drop_duplicates("hid").reset_index(drop=True)
     hifld.groupby("layer").size()
     return cached, hifld
 
@@ -469,12 +470,13 @@ def _(mo):
       NCES school sits within 250 m (a new ID at the same site). Nursing homes: a CMS home within
       250 m, or the same name in the state. Hospitals: the same name or street address in the
       same ZIP, or the same name in the state.
-    - **gone**: HIFLD itself marks it closed, or a school's NCES ID is off the roster with no
-      NCES school within 250 m.
-    - **not on roster**: a nursing home or general hospital that CMS doesn't list. That isn't
-      proof it closed: a spot check of the first states found mostly renamed homes, group homes
-      CMS never certifies, long-term acute care hospitals (CMS's general file leaves them out)
-      and campuses billed under a parent hospital. We report it as an upper bound only.
+    - **gone**: HIFLD itself marks it closed, or a public school's NCES ID is off the roster
+      with no NCES school within 250 m.
+    - **not on roster**: a nursing home or general hospital that CMS doesn't list, or a private
+      school missing from the private school survey. That isn't proof it closed: the hand check
+      in section 8 found most of these still operating, often renamed, never Medicare-certified,
+      billed under a parent hospital, or simply missing from a voluntary survey. We report it
+      as an upper bound only.
     - **unchecked**: no roster covers it: assisted living, other hospital types (psychiatric,
       rehabilitation, military and so on), colleges and prisons HIFLD lists as open.
     """)
@@ -560,8 +562,10 @@ def _(cms_hosp, cms_nh, gpd, hifld, nces, pd):
         fac.loc[_s.index[_site], ["check", "why"]] = ["current", "new NCES ID at same site"]
         _gone = ~_on & ~_site
         fac.loc[_s.index[_gone & _closed_flag], ["check", "why"]] = ["gone", "closed per HIFLD"]
+        # The private school survey drops schools that don't respond, so a missing private
+        # school is "not on roster", not gone (the hand check in section 8 found 0 of 13 closed).
         fac.loc[_s.index[_gone & ~_closed_flag], ["check", "why"]] = [
-            "gone",
+            "gone" if _layer == "public_school" else "not on roster",
             "NCES ID not on roster",
         ]
 
@@ -761,10 +765,58 @@ def _(mo, traced):
     mo.md(f"""
     At 250 m, **{_n:,} NSI records trace to a HIFLD hospital, nursing home, school, college or
     prison. {_g:,} of them ({_g / _n:.1%}) sit on a facility that is gone** (HIFLD itself
-    marks it closed, or the school's NCES ID is gone with no school at the site). Across
+    marks it closed, or the public school's NCES ID is gone with no school at the site). Across
     100–500 m that share runs from **{_lo:.1%} to {_hi:.1%}**. Another {_nr:,} records
     ({_nr / _n:.1%}) sit on a nursing home or hospital CMS doesn't list, which makes
     **{_up:.1%}** the upper bound.
+    """)
+    return
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
+    ## 8. Hand check: are the flagged facilities really gone?
+
+    The flags above come from HIFLD's own status field and from roster lookups, and either can
+    be wrong. We drew a random sample (seed 1) of 70 flagged facilities that NSI still carries,
+    from the first 35 states processed: 20 hospitals HIFLD marks closed, 20 nursing homes and 15
+    hospitals CMS doesn't list, and 15 schools whose NCES ID was off the roster (13 private, 2
+    public). Each was looked up on the web (the facility's site, state licensing, CMS Care
+    Compare, NCES, local news), and the verdict, source and a one-line note are in
+    `hand_check.csv`.
+    """)
+    return
+
+
+@app.cell
+def _(Path, pd):
+    hand = pd.read_csv(Path(__file__).parent / "hand_check.csv", dtype=str)
+    hand_table = hand.groupby(["layer", "why", "verdict"]).size().unstack("verdict", fill_value=0)
+    hand_table["checked"] = hand_table.sum(axis=1)
+    hand_table
+    return (hand,)
+
+
+@app.cell
+def _(hand, mo):
+    def _gone_at_site(mask):  # closed, or moved away: either way the NSI point is stale
+        sub = hand[mask]
+        return int(sub.verdict.isin(["closed", "operating_moved"]).sum()), len(sub)
+
+    _hc, _hn = _gone_at_site((hand.layer == "hospital") & (hand.why == "closed per HIFLD"))
+    _cc, _cn = _gone_at_site(hand.why == "not in CMS")
+    _pc, _pn = _gone_at_site(hand.layer == "private_school")
+    _uc, _un = _gone_at_site(hand.layer == "public_school")
+    mo.md(f"""
+    - **Hospitals HIFLD marks closed: {_hc} of {_hn}** no longer run a hospital at that
+      point (closed, or moved to a new building). HIFLD's flag is right, and NSI carries them.
+    - **Hospitals and nursing homes CMS doesn't list: {_cc} of {_cn}** are gone. Most are
+      operating, renamed, never Medicare-certified or billed under a parent hospital.
+    - **Private schools missing from the survey: {_pc} of {_pn}**; **public schools with the
+      NCES ID gone: {_uc} of {_un}**.
+
+    So "gone" is a firm count, and "not on roster" overstates closures several times over.
     """)
     return
 
