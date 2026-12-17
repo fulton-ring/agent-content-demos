@@ -238,31 +238,39 @@ def _(mo):
     ## 2. Check against OpenStreetMap
 
     OpenStreetMap is the one open, independent map of data-center buildings (`telecom=data_center`
-    or `building=data_center`). We pull every such feature in Washington (OSM relation 165479)
-    through the University of Freiburg's public QLever endpoint and match each to our nearest
-    campus within 1.5 km. OSM features with no campus nearby are candidates our list missed;
-    campuses with no OSM feature are ones the map hasn't drawn.
+    or `building=data_center`). We pull every such feature in the world, with its centroid,
+    through the University of Freiburg's public QLever endpoint (about 6,000 rows, a few seconds),
+    and keep those inside the Census Bureau's Washington boundary. Our first query asked QLever for
+    features intersecting Washington's OSM relation, but its current OSM build answers that with
+    zero rows, so we clip the points ourselves. We match each feature to our nearest campus within
+    1.5 km. OSM features with no campus nearby are candidates our list missed; campuses with no
+    OSM feature are ones the map hasn't drawn.
     """)
     return
 
 
 @app.cell
-def _(cache, campuses, gpd, pd, requests):
+def _(cache, campuses, gpd, pd, requests, results):
     _query = """
     PREFIX osmkey: <https://www.openstreetmap.org/wiki/Key:>
     PREFIX geo: <http://www.opengis.net/ont/geosparql#>
     PREFIX geof: <http://www.opengis.net/def/function/geosparql/>
-    PREFIX ogc: <http://www.opengis.net/rdf#>
-    PREFIX osmrel: <https://www.openstreetmap.org/relation/>
     SELECT ?osm ?name ?operator (geof:centroid(?geom) AS ?centroid) WHERE {
       { ?osm osmkey:telecom "data_center" } UNION { ?osm osmkey:building "data_center" }
-      ?osm ogc:sfIntersects osmrel:165479 .
       ?osm geo:hasGeometry/geo:asWKT ?geom .
       OPTIONAL { ?osm osmkey:name ?name }
       OPTIONAL { ?osm osmkey:operator ?operator }
     }
     """
-    _csv = cache / "osm_wa_data_centers.csv"
+    _states = cache / "cb_2023_us_state_500k.zip"
+    if not _states.exists():
+        _response = requests.get(
+            "https://www2.census.gov/geo/tiger/GENZ2023/shp/cb_2023_us_state_500k.zip", timeout=300
+        )
+        _response.raise_for_status()
+        _states.write_bytes(_response.content)
+    _washington = gpd.read_file(_states).query("STUSPS == 'WA'").to_crs(4326).geometry.iloc[0]
+    _csv = cache / "osm_world_data_centers.csv"
     if not _csv.exists():
         _response = requests.get(
             "https://qlever.dev/api/osm-planet",
@@ -288,9 +296,10 @@ def _(cache, campuses, gpd, pd, requests):
         .drop_duplicates("osm")
         .rename(columns={"name": "osm_name"})
     )
-    osm = gpd.GeoDataFrame(
-        _osm, geometry=gpd.GeoSeries.from_wkt(_osm["centroid"]), crs=4326
-    ).to_crs(32610)
+    _osm = gpd.GeoDataFrame(_osm, geometry=gpd.GeoSeries.from_wkt(_osm["centroid"]), crs=4326)
+    print(f"OSM: {len(_osm)} data-center features worldwide.")
+    osm = _osm[_osm.within(_washington)].to_crs(32610)
+    assert len(osm) > 0 or not osm_available, "QLever answered but no feature is in Washington"
     _campuses = campuses.dropna(subset=["lat", "lon"])
     campus_points = gpd.GeoDataFrame(
         _campuses, geometry=gpd.points_from_xy(_campuses["lon"], _campuses["lat"]), crs=4326
@@ -305,6 +314,9 @@ def _(cache, campuses, gpd, pd, requests):
         f"{len(osm) - len(osm_unmatched)} within 1.5 km of a listed campus, "
         f"{len(osm_unmatched)} not near any. "
         f"{len(campuses_in_osm)} of {len(campus_points)} located campuses have an OSM feature."
+    )
+    osm_unmatched[["osm", "osm_name", "operator", "centroid"]].to_csv(
+        results / "osm_unmatched.csv", index=False
     )
     osm_unmatched[["osm", "osm_name", "operator", "centroid"]]
     return campus_points, campuses_in_osm, osm, osm_available, osm_unmatched

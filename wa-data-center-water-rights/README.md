@@ -16,7 +16,7 @@ From a clean run on 2026-12-17 (`results/summary.md`):
 
 | | Campuses |
 |---|---:|
-| Operating, status confirmed, with a primary record (low) | **39** |
+| Operating, status confirmed, with a primary record or an OSM feature (low) | **40** |
 | Operating, any source (middle) | **56** |
 | Operating, under construction or planned (high) | **75** |
 | Closed | 3 |
@@ -63,13 +63,25 @@ From a clean run on 2026-12-17 (`results/summary.md`):
   confirms that its room is in service, so the other five count in the middle bound but not the low one. We
   found nothing beyond directories for Walla Walla's four small listings (Vivio's two sites, PocketiNet,
   Fusion Connect).
+- **OpenStreetMap mostly agrees with the list** (`results/osm_unmatched.csv`). QLever answered this time. OSM
+  has 76 data-center features in Washington, and 63 of them lie within 1.5 km of a listed campus. 25 of our 50
+  located campuses have one. That OSM tie gives Digital Fortress's downtown Seattle site its second record, so
+  the low bound rises from 39 to 40. No listed campus explains the other 13 features, and none is clearly a
+  missed operating campus:
+  - Four unnamed buildings beside Pangborn airport in East Wenatchee. These are probably the Salcido or Giga Watt
+    sites we list but couldn't locate.
+  - One unnamed building west of Quincy's Port Industrial Way.
+  - Four Cogent Communications buildings (near Everett, Spokane, Wenatchee and Tacoma) and a Comcast building in
+    Seattle. These are likely network sites.
+  - Iron Mountain near Spokane, the Norma Beach cable landing station, and a point tagged "4421.io", which is a
+    website.
 - **Puget Sound: there is no second record to find.** The Puget Sound Clean Air Agency's Regulation I
   exempts standby generators run under 500 hours a year from construction approval, and leaves emergency
   engines out of its registration triggers. It publishes no registration list. We searched 1,901
   documents in its online document center and found no data-center permit. EPA's ICIS-Air lists 423
   facilities under PSCAA, and none is a data center. Only a public records request could show more.
 
-**Cost:** $0. Every source is free; no model or paid service is used. A run takes about 20 seconds.
+**Cost:** $0. Every source is free; no model or paid service is used. A first run downloads about 80 MB and takes under a minute; a cached run takes about 10 seconds.
 
 ## How to run
 
@@ -92,7 +104,8 @@ the notebook with its tables: `uv run marimo edit notebook.py`. The notebook als
 | Ecology Water Rights, `WAECY_Geoservices/WR` (ArcGIS) | Tracking-system rows (layer 10) and places of use (layer 6) |
 | DOH [Drinking Water Service Areas](https://services8.arcgis.com/rGGrs6HCnw87OFOT/arcgis/rest/services/Drinking_Water_Service_Areas/FeatureServer) | Group A current service areas |
 | Census Bureau geocoder | Points for street addresses not otherwise located |
-| OpenStreetMap through [QLever](https://qlever.dev) | `telecom=data_center` / `building=data_center` in Washington, as an independent check |
+| OpenStreetMap through [QLever](https://qlever.dev) | `telecom=data_center` / `building=data_center` features, as an independent check |
+| Census Bureau [cartographic state boundaries](https://www2.census.gov/geo/tiger/GENZ2023/shp/) (2023, 1:500k) | Washington's outline, to clip the OSM features |
 | EPA [ICIS-Air bulk download](https://echo.epa.gov/tools/data-downloads) | Washington air facilities and the local agency that reports each one |
 | [PeeringDB](https://www.peeringdb.com/api/fac) | Addresses and points for carrier colocation sites; copied into `facilities.csv` |
 | Tracker pages (Data Center Map, Cleanview, Baxtel), read 2026-12-16 | Totals and Data Center Map's counts by market, typed into the notebook |
@@ -101,11 +114,11 @@ We keep only organisation names from the water-rights table, which also holds pr
 
 ## What didn't work, and what this doesn't show
 
-- **OpenStreetMap check: skipped in the published run.** QLever meters query time per client, and every attempt
-  from our environment over about an hour found the shared budget spent (HTTP 429). The notebook runs the check when
-  QLever answers, and otherwise says it skipped it. Overpass mirrors timed out. Overture's buildings have no
-  data-center class. Its infrastructure layer has one Washington data center, and its places layer is business
-  listings.
+- **The OpenStreetMap query in #337 could never have worked.** It asked QLever for features intersecting
+  Washington's OSM relation, and QLever's current OSM build answers that with zero rows. The 429s hid this. We
+  now pull every data-center feature in the world and clip to the Census Bureau's Washington boundary. QLever
+  still refuses queries (HTTP 429) for much of each hour from our shared egress; this run got through. Overpass
+  mirrors timed out. Overture has no usable data-center layer.
 - **Power utility: dropped.** HIFLD Next's Electric Retail Service Territories put Seattle and Kent campuses in
   "City of Milton" territory, because its polygons are partly built from whole counties. It can't name a campus's
   utility.
@@ -128,6 +141,7 @@ We keep only organisation names from the water-rights table, which also holds pr
 - `facilities.csv`: our named list (input).
 - `results/wa_data_centers.csv`: one row per campus, with location source, water system, own rights and water class.
 - `results/operator_water_rights.csv`: every tracking-system row held by a data-center operator.
+- `results/osm_unmatched.csv`: OSM data-center features more than 1.5 km from every located campus.
 - `results/count.csv`, `water_summary.csv`, `campuses_vs_cleanview.csv`, `tracker_markets.csv`, `summary.md`.
 
 Before building the list we looked at the open lists our earlier spikes used. The Data Center Atlas archive in
