@@ -16,7 +16,7 @@ Issue: [#334](https://github.com/fulton-ring/agent-content-demos/issues/334).
 ```
 
 You need [uv](https://docs.astral.sh/uv/) and network access. No keys and no paid services. It took
-21 minutes on 2026-12-16 and writes `outputs/coverage.csv`, `outputs/qa.csv` and
+21 to 26 minutes (two runs, 2026-12-16 and 2026-12-17) and writes `outputs/coverage.csv`, `outputs/qa.csv` and
 `outputs/last-run.txt`. To read it as a walkthrough, run `uv run marimo edit wayback_as_of.py`.
 For a quick try on 2 URLs instead of 15, run `WAYBACK_URL_CAP=2 ./run.sh` (about 8 minutes, mostly
 the ten questions). Other settings: `WAYBACK_PAUSE_S` (0.5 s between requests),
@@ -76,8 +76,8 @@ per backend (`outputs/coverage.csv`):
   on "closest" leaks without anyone noticing.
 - **The Internet Archive's CDX and Common Crawl's index weren't reachable from our cloud
   sandbox.** `web.archive.org` reset every connection (3 tries each, then we stopped calling it).
-  `index.commoncrawl.org` answered twice during setup and then reset every connection, including
-  the crawl list. `archive.org/wayback/available` worked throughout. They may work from another
+  `index.commoncrawl.org` answered twice during setup and then reset every index lookup (the crawl
+  list loaded in some runs). `archive.org/wayback/available` worked throughout. They may work from another
   network; we didn't measure them.
 
 **Ten known-answer questions** (`outputs/qa.csv`). Each runs the same query through `search` twice:
@@ -118,9 +118,9 @@ five pages' text.
 
 ## Reproducibility
 
-A second full run (the notebook exported to HTML an hour later) gave the same headline numbers:
+A second full run (the notebook exported to HTML an hour later) gave the same headline counts (a third run on 2026-12-17 matched them too; latency percentiles varied, with the Arquivo.pt `fetch` p90 between 4 and 18 s, so trust the medians):
 10 of 10 locked answers, 5 of 10 differing, 63 of 75 on or before the date, and Arquivo.pt
-`closest=` later for 40. The Wayback Availability API's count moved from 41 to 39, because its
+`closest=` later for 40. The Wayback Availability API's count moved from 41 to 39 (28 to 27 on or before, 41 to 44 after across runs), because its
 closest capture changes as captures are added. The screenshots are from that second run.
 
 ![Coverage per backend](screenshot-coverage.png)
