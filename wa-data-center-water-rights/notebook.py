@@ -72,7 +72,8 @@ def _(mo):
     4. Search Ecology's open Water Rights Tracking System for rights held by data-center operators.
     5. Place each campus inside (or outside) a Department of Health public water system's service
        area, so each one has a named water supplier.
-    6. Compare our count with the trackers the state used.
+    6. Compare our count with the trackers the state used, market by market.
+    7. Look for a second record of the Puget Sound campuses in air-agency data.
     """)
     return
 
@@ -710,14 +711,21 @@ def _(pd, results, table):
         "Cle Elum": "Ellensburg", "Olympia": "Olympia (not a Data Center Map market)",
         "Seattle": "Seattle", "Tukwila": "Seattle", "Kent": "Seattle", "Redmond": "Seattle",
         "Lynnwood": "Seattle", "Bothell": "Seattle", "Puyallup": "Seattle",
+        "Wallula (Attalia UGA)": "Walla Walla", "Richland": "Prosser", "West Richland": "Prosser",
+        "Kennewick": "Pasco",
     }  # fmt: skip
     _dcm = {
         "Seattle": 41, "Quincy": 32, "Wenatchee": 15, "Spokane": 8, "Walla Walla": 7, "Tacoma": 6,
         "Prosser": 5, "Moses Lake": 2, "Yakima": 2, "Bellingham": 2, "Pasco": 2, "Ellensburg": 1,
         "Bellevue": 1, "Everett": 1,
     }  # fmt: skip
-    _ours = table[table["status"] == "operating"].assign(
-        market=lambda d: d["city"].map(_market_of_city).fillna("place not stated")
+    _ours = table[table["status"] != "closed"].assign(
+        market=lambda d: (
+            d["city"]
+            .map(_market_of_city)
+            .fillna("not a Data Center Map market")
+            .where(d["city"].notna(), "place not stated")
+        )
     )
     campus_vs_cleanview = (
         pd.DataFrame(
@@ -732,7 +740,11 @@ def _(pd, results, table):
     campus_vs_cleanview.to_csv(results / "campuses_vs_cleanview.csv")
     markets = (
         pd.DataFrame({"Data Center Map facilities": pd.Series(_dcm)})
-        .join(_ours.groupby("market").size().rename("our operating campuses"), how="outer")
+        .join(_ours.groupby("market").size().rename("our campuses, any status"), how="outer")
+        .join(
+            _ours[_ours["status"] == "operating"].groupby("market").size().rename("operating"),
+            how="outer",
+        )
         .fillna(0)
         .astype(int)
         .sort_values("Data Center Map facilities", ascending=False)
@@ -758,18 +770,116 @@ def _(markets):
 def _(mo):
     mo.md(r"""
     Cleanview is the one tracker that also counts campuses (33). Data Center Map counts facilities
-    by market; we map each of our cities to its market (Tukwila, Kent, Lynnwood, Bothell and
-    Puyallup to Seattle; Cle Elum to Ellensburg). Where Data Center Map has many more facilities
-    than we have campuses (Seattle, Quincy, Prosser, Walla Walla, Tacoma), the gap is buildings on
-    one campus and small colocation suites we haven't listed.
+    by market, planned ones included, so we compare its count with our campuses of any status
+    (closed left out). We map each of our cities to its market: Tukwila, Kent, Lynnwood, Bothell
+    and Puyallup to Seattle; Cle Elum to Ellensburg; Richland and West Richland to Prosser, where
+    Data Center Map files the planned Atlas Agro campus; Kennewick to Pasco; and the Attalia site to
+    Walla Walla. Cities with no row in its table (the Klickitat County sites, for example) show as
+    "not a Data Center Map market".
+
+    **The six markets where #337 found nothing.** We read Data Center Map's listing names from
+    search-engine copies of its pages, because the site refused our requests (HTTP 429, then 403).
+    Then we looked for a record of each one:
+
+    - **Walla Walla (7):** the listings we could read are the planned Amazon Attalia campus and
+      its buildings A to C, which we already list from the county's notice of application, and small
+      colocation listings (Vivio's two sites, PocketiNet, Fusion Connect and an archived
+      KnownHost). That is more names than the count, so some listings aren't counted. For the small
+      ones we found nothing beyond directories: no operator page that describes a
+      data center, no PeeringDB entry and no Ecology record.
+    - **Prosser (5):** every listing we could read is the planned Atlas Agro campus at 2100 Horn
+      Rapids Road in Richland (a campus listing and DC1 to DC5), which we already list. Nothing
+      is in Prosser itself.
+    - **Pasco (2):** Franklin PUD's colocation room in its Pasco office (from the PUD's own page)
+      and Ziply Fiber's Kennewick central office (from Ziply's PeeringDB entry). Both are new rows.
+    - **Yakima (2):** Ziply Fiber's Yakima site (from PeeringDB) is a new row. DirecTV's Moxee
+      site is a satellite uplink, and we could read no page about it.
+    - **Bellingham (2):** Lunavi's suite at 851 Coho Way and CSS Communications' colocation room
+      at 1911 C Street. Both are new rows from operator pages.
+    - **Everett (1):** Ziply Fiber's Everett central office (from PeeringDB) is a new row. In May
+      2026 the Everett Herald wrote that data centers "built to power artificial intelligence,
+      aren't in Snohomish County yet", in a story on Snohomish PUD planning for large loads.
+
+    So none of these markets has an operating campus in the sense of Quincy or Tukwila. The gap is
+    two planned campuses we already had, plus six rooms or suites run by carriers and ISPs. We add
+    the six to the list, but only Franklin PUD's counts toward the low bound: for the others, the
+    operator's page or PeeringDB entry doesn't confirm the current status.
     """)
     return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ## 7. A second record for Puget Sound campuses
+
+    Outside King, Pierce, Snohomish and Kitsap counties, Ecology permits data-center generators,
+    and those permits are a primary record (section 1). Inside those four counties the Puget
+    Sound Clean Air Agency (PSCAA) has that job, so we looked for its records. It publishes none
+    for data centers:
+
+    - **Its rules exempt them.** Regulation I §6.03(c)(3)(C) exempts from a Notice of
+      Construction "portable or standby units operated <500 hours per year" (unless the site has
+      a power contract that lets the utility curtail it). §5.03(a)(1) leaves the federal
+      emergency-engine standards (40 CFR 60 Subparts IIII and JJJJ) out of the triggers for
+      registration. A data center's backup generators alone need neither an order of approval
+      nor a registration
+      ([Regulation I](https://pscleanair.gov/DocumentCenter/View/6607)).
+    - **Its published records have none.** On 2026-12-17 we listed PSCAA's online Document Center
+      (1,901 documents), downloaded those in its permit folders, and searched the text of 679 of
+      them for "data center", "server farm" and "colocation". We also searched its lists of new
+      construction projects, permits open for comment and Title V permits. The only hits were a
+      citation of the "National Climate Data Center" (NOAA) and a copy of an Ecology document
+      about an East Wenatchee campus. This sweep was done by hand outside the notebook. PSCAA
+      keeps no public registration list ("We do not issue registration certificates").
+    - **The federal copy has none.** EPA's ICIS-Air holds the facilities that state and local
+      air agencies report. We check it below for any Washington facility that is a data center
+      by name or by industry code (NAICS 518210, data processing and hosting).
+
+    Our way into PSCAA's records would be a public records request for orders of approval and
+    registrations at our Puget Sound addresses. We didn't make one.
+    """)
+    return
+
+
+@app.cell
+def _(cache, pd, requests):
+    import zipfile as _zipfile
+
+    _zip = cache / "ICIS-AIR_downloads.zip"
+    if not _zip.exists():
+        with requests.get(
+            "https://echo.epa.gov/files/echodownloads/ICIS-AIR_downloads.zip",
+            stream=True,
+            timeout=600,
+        ) as _response:
+            _response.raise_for_status()
+            with _zip.open("wb") as _out:
+                for _chunk in _response.iter_content(1 << 20):
+                    _out.write(_chunk)
+    with _zipfile.ZipFile(_zip) as _z, _z.open("ICIS-AIR_FACILITIES.csv") as _f:
+        _icis = pd.read_csv(_f, dtype=str, encoding="latin-1").fillna("")
+    _wa = _icis[_icis["STATE"] == "WA"]
+    _is_dc = _wa["NAICS_CODES"].str.contains("518210") | _wa["FACILITY_NAME"].str.contains(
+        "DATA CENTER|DATACENTER|COLOCATION|SERVER FARM"
+    )
+    _in_pscaa = _wa["LOCAL_CONTROL_REGION_NAME"] == "Puget Sound Clean Air Agency"
+    icis_pscaa = (int(_in_pscaa.sum()), int((_in_pscaa & _is_dc).sum()))
+    print(
+        f"ICIS-Air: {len(_wa)} Washington facilities, {int(_is_dc.sum())} of them data centers; "
+        f"{icis_pscaa[0]} under PSCAA, {icis_pscaa[1]} of them data centers."
+    )
+    _wa[_is_dc][
+        ["FACILITY_NAME", "STREET_ADDRESS", "CITY", "NAICS_CODES", "LOCAL_CONTROL_REGION_NAME"]
+    ]
+    return (icis_pscaa,)
 
 
 @app.cell
 def _(
     count,
     extra_active,
+    icis_pscaa,
     mo,
     osm,
     osm_available,
@@ -797,6 +907,8 @@ def _(
       {len(extra_active)} more active operator records: {"; ".join(extra_active["record"])}.
     - **Water for the {len(_op)} operating campuses:** {_classes}.
     - **OpenStreetMap:** {_osm}
+    - **Puget Sound air records:** ICIS-Air lists {icis_pscaa[0]} facilities under PSCAA,
+      {icis_pscaa[1]} of them data centers.
 
     Run time {time.time() - started:.0f} s. Full table: `results/wa_data_centers.csv`.
     """.replace("\n    ", "\n")
