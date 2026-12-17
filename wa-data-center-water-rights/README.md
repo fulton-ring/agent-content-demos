@@ -81,7 +81,7 @@ From a clean run on 2026-12-17 (`results/summary.md`):
   documents in its online document center and found no data-center permit. EPA's ICIS-Air lists 423
   facilities under PSCAA, and none is a data center. Only a public records request could show more.
 
-**Cost:** $0. Every source is free; no model or paid service is used. A first run downloads about 80 MB and takes under a minute; a cached run takes about 10 seconds.
+**Cost:** $0. Every source is free; no model or paid service is used. A first run downloads about 100 MB and takes under a minute; a cached run takes about 10 seconds.
 
 ## How to run
 
