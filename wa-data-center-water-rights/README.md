@@ -1,6 +1,8 @@
 # How many data centers does Washington have, and which water rights serve them?
 
-Issue [#337](https://github.com/fulton-ring/agent-content-demos/issues/337). In December 2026 the Department of
+Issues [#337](https://github.com/fulton-ring/agent-content-demos/issues/337) and
+[#340](https://github.com/fulton-ring/agent-content-demos/issues/340) (missing markets, Puget Sound air records,
+OpenStreetMap). In December 2026 the Department of
 Ecology told the legislature that "industry trackers suggest that there may be between 82 and 121 data centers in
 Washington State" and that it could find water data for three
 ([publication 26-01-015](https://apps.ecology.wa.gov/publications/documents/2601015.pdf)). We test whether public
@@ -10,17 +12,17 @@ System and its water supplier in the Department of Health's service-area map.
 
 ## Result
 
-From a clean run on 2026-12-16 (`results/summary.md`):
+From a clean run on 2026-12-17 (`results/summary.md`):
 
 | | Campuses |
 |---|---:|
-| Operating, status confirmed, with a primary record (low) | **38** |
-| Operating, any source (middle) | **50** |
-| Operating, under construction or planned (high) | **69** |
+| Operating, status confirmed, with a primary record (low) | **39** |
+| Operating, any source (middle) | **56** |
+| Operating, under construction or planned (high) | **75** |
 | Closed | 3 |
 
 - **We count campuses, but the trackers count buildings.** Cleanview's 82 is buildings on 33 campuses (24 operating,
-  3 under construction, 6 planned). We list 50 operating campuses. Data Center Map's 121 (now 125) "facilities"
+  3 under construction, 6 planned). We list 56 operating campuses. Data Center Map's 121 (now 125) "facilities"
   counts each building or hall. In Quincy it has 32 facilities and we have 8 campuses.
 - **The best primary record for counting is Ecology's own.** 17 of our campuses hold an air permit on Ecology's
   [data-center air-quality page](https://ecology.wa.gov/air-climate/air-quality/data-centers). Ecology's open
@@ -38,11 +40,11 @@ From a clean run on 2026-12-16 (`results/summary.md`):
     center.
   - Microsoft, Yahoo and Intuit each changed their Quincy Basin commercial/industrial permits to irrigation
     between 2014 and 2018.
-- **Water for the 50 operating campuses:**
+- **Water for the 56 operating campuses:**
 
   | Water source | Campuses |
   |---|---:|
-  | A municipal or district supplier, from a source or a DOH service area | 29 |
+  | A municipal or district supplier, from a source or a DOH service area | 35 |
   | Own consumptive right (both are also inside Quincy's service area) | 2 |
   | Own heat-exchange right only (also inside a supplier's area) | 2 |
   | Located but outside any Group A system: Serverfarm TiTAN and WeHash, both near Moses Lake | 2 |
@@ -51,9 +53,21 @@ From a clean run on 2026-12-16 (`results/summary.md`):
   All 8 Quincy campuses sit inside the City of Quincy's service area, and 9 operating campuses have a supplier
   named in a source. The supplier being known doesn't mean the volume is: the City of Quincy and the East
   Wenatchee Water District didn't give Ecology numbers, and nothing here adds them.
-- **The gap by market** (`results/tracker_markets.csv`): Data Center Map lists 7 facilities in Walla Walla,
-  5 in Prosser, 2 each in Pasco, Yakima and Bellingham, and 1 in Everett. We found no operating campus with a
-  citable source in any of those markets. Those are the facilities our list is missing.
+- **The six markets #337 missed hold no operating campus** (`results/tracker_markets.csv`, notebook section 6).
+  Data Center Map lists 7 facilities in Walla Walla, 5 in Prosser, 2 each in Pasco, Yakima and Bellingham,
+  and 1 in Everett. The Walla Walla and Prosser listings we could read are two planned campuses we already
+  list: Amazon's Attalia site and Atlas Agro's at 2100 Horn Rapids Road in Richland, which Data Center Map
+  files under Prosser. Most of the rest are rooms or suites run by carriers and ISPs. We added six that
+  have their own record: Franklin PUD's colocation room in Pasco, Lunavi's and CSS Communications' suites in
+  Bellingham, and Ziply Fiber's central offices in Everett, Kennewick and Yakima. Only Franklin PUD's page
+  confirms that its room is in service, so the other five count in the middle bound but not the low one. We
+  found nothing beyond directories for Walla Walla's four small listings (Vivio's two sites, PocketiNet,
+  Fusion Connect).
+- **Puget Sound: there is no second record to find.** The Puget Sound Clean Air Agency's Regulation I
+  exempts standby generators run under 500 hours a year from construction approval, and leaves emergency
+  engines out of its registration triggers. It publishes no registration list. We searched 1,901
+  documents in its online document center and found no data-center permit. EPA's ICIS-Air lists 423
+  facilities under PSCAA, and none is a data center. Only a public records request could show more.
 
 **Cost:** $0. Every source is free; no model or paid service is used. A run takes about 20 seconds.
 
@@ -72,13 +86,15 @@ the notebook with its tables: `uv run marimo edit notebook.py`. The notebook als
 
 | Source | What we take |
 |---|---|
-| `facilities.csv` (ours) | 72 campuses, hand-built in December 2026. Each row has a source URL and a quote: operator pages, Ecology permits, county and city permits, press, and five rows that rest on a tracker |
+| `facilities.csv` (ours) | 78 campuses, hand-built in December 2026. Each row has a source URL and a quote: operator pages, Ecology permits, county and city permits, press, and five rows that rest on a tracker |
 | Ecology [air-quality data-center page](https://ecology.wa.gov/air-climate/air-quality/data-centers) | Air approval orders, copied into `facilities.csv` |
 | Ecology Facility/Site, `WAECY_Geoservices/ECY` (ArcGIS) | Facility IDs, coordinates, and records named "data center" |
 | Ecology Water Rights, `WAECY_Geoservices/WR` (ArcGIS) | Tracking-system rows (layer 10) and places of use (layer 6) |
 | DOH [Drinking Water Service Areas](https://services8.arcgis.com/rGGrs6HCnw87OFOT/arcgis/rest/services/Drinking_Water_Service_Areas/FeatureServer) | Group A current service areas |
 | Census Bureau geocoder | Points for street addresses not otherwise located |
 | OpenStreetMap through [QLever](https://qlever.dev) | `telecom=data_center` / `building=data_center` in Washington, as an independent check |
+| EPA [ICIS-Air bulk download](https://echo.epa.gov/tools/data-downloads) | Washington air facilities and the local agency that reports each one |
+| [PeeringDB](https://www.peeringdb.com/api/fac) | Addresses and points for carrier colocation sites; copied into `facilities.csv` |
 | Tracker pages (Data Center Map, Cleanview, Baxtel), read 2026-12-16 | Totals and Data Center Map's counts by market, typed into the notebook |
 
 We keep only organisation names from the water-rights table, which also holds private individuals.
@@ -101,8 +117,10 @@ We keep only organisation names from the water-rights table, which also holds pr
   sit on or next to Sabey's Intergate.Seattle. We keep them as separate operators' facilities.
 - **Water volumes.** A right's acre-feet is a ceiling, not use. Ecology's reported use, the city's billing records
   and construction water are not in any open layer we found.
-- **Seattle colocation is undercounted.** The Puget Sound Clean Air Agency's generator registrations would likely
-  add campuses. We didn't reach them in this run.
+- **Seattle colocation may still be undercounted.** We hoped the Puget Sound Clean Air Agency's generator
+  records would add campuses, but it publishes none (see Result). We didn't make a public records request.
+- **Data Center Map's names came from search-engine copies of its pages.** The site refused our requests
+  (HTTP 429, then 403), so we couldn't read its market lists in full.
 
 ## Files
 
