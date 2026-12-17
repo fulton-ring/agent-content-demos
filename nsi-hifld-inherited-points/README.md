@@ -42,9 +42,9 @@ NSI_STATES=DE,RI ./run.sh # a quick run on two states
 
 Needs [uv](https://docs.astral.sh/uv/). The first run downloads every NSI state GeoPackage
 (about 50 GB in all, four at a time, each deleted after its rows are extracted) and took about
-45 minutes on 2026-12-16, with a few dropped connections retried. Extracted rows and rosters (about 165 MB)
+45 minutes on 2026-12-16 (a second reviewer's run saw dropped connections and slower downloads, so allow up to a couple of hours), with failed downloads retried. Extracted rows and rosters (about 165 MB)
 are cached in `~/.cache/nsi-hifld` (or set `NSI_HIFLD_CACHE`), so a rerun takes under a minute.
-Peak disk use is about 15 GB. Read the walkthrough with outputs: `uv run marimo edit
+Peak disk use is roughly 15 GB (not re-measured). Read the walkthrough with outputs: `uv run marimo edit
 notebook.py`. Cost: $0.
 
 ## Data (all public, downloaded at run time)
