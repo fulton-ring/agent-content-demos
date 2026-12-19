@@ -2,7 +2,7 @@
 
 **Question:** can EPA's FOIA request logs (26 PDFs on the [Historic FOIA Logs](https://www.epa.gov/foia/historic-foia-logs) page, FY2009 to FY2026) become one clean table of who asks EPA for what?
 
-**Answer from three sample years: yes, and more easily than expected.** Every log is a born-digital PDF printed from a spreadsheet, so no OCR is needed. A short word-position parser rebuilt all 22,494 sample requests in under 10 seconds. Row counts match EPA's own printed totals exactly, and 45 of 45 hand-checked rows have their fields in the right columns. The hard part isn't extraction. It's that **the logs themselves are incomplete**: FY2014 has no log at all, and the FY2018 log stops at exactly 10,000 rows, missing about 1,364 requests.
+**Answer from three sample years: yes, and more easily than expected.** Every log is a born-digital PDF printed from a spreadsheet, so no OCR is needed. A short word-position parser rebuilt all 22,494 sample requests in 8 to 12 seconds. Row counts match EPA's own printed totals exactly, and 45 of 45 hand-checked rows have their fields in the right columns. The hard part isn't extraction. It's that **the logs themselves are incomplete**: FY2014 has no log at all, and the FY2018 log stops at exactly 10,000 rows, missing about 1,364 requests.
 
 ## Run it
 
@@ -39,18 +39,18 @@ Numbers from the last `./run.sh` (`outputs/sample_summary.csv`, `outputs/invento
 
 **Three samples**
 
-| Sample | Pages | Layout | Rows extracted | Printed total | EPA reported (year) | Pass without review | Hand check (15 rows × 6 fields) | Seconds |
+| Sample | Pages | Layout | Rows extracted | Printed total | EPA reported (year) | Pass without review | Hand check (15 rows × 6 fields) | Seconds (2 runs) |
 |---|---|---|---|---|---|---|---|---|
-| FY2010 | 511 | ruled, top-aligned | 10,398 | 10,398 | 10,409 | 10,396 (99.98%) | 89 / 90 | ~2 |
-| FY2018 | 963 | unruled, bottom-aligned | **10,000** | none | 11,364 | 9,988 (99.88%) | 90 / 90 | ~5 |
-| FY2025 Q4 | 324 | ruled, split across pages | 2,096 | 2,096 | 8,651 (whole year) | 2,096 (100%) | 90 / 90 | ~2 |
+| FY2010 | 511 | ruled, top-aligned | 10,398 | 10,398 | 10,409 | 10,396 (99.98%) | 89 / 90 | 1.8-2.3 |
+| FY2018 | 963 | unruled, bottom-aligned | **10,000** | none | 11,364 | 9,988 (99.88%) | 90 / 90 | 4.6-7.1 |
+| FY2025 Q4 | 324 | ruled, split across pages | 2,096 | 2,096 | 8,651 (whole year) | 2,096 (100%) | 90 / 90 | 2.0-2.3 |
 
 ![Counts against the answer keys](screenshots/counts_and_accuracy.png)
 
 - **The FY2018 log is truncated.** It holds exactly 10,000 requests, the first dated 2017-11-06. October 2017 and early November are missing: 1,364 requests (12%) that EPA reported to DOJ. That looks like a 10,000-row export cap. Years with more than 10,000 requests need their row counts checked against the annual report.
 - **Review queue: 14 rows of 22,494.** 13 have digits in the requester name, and all 13 look like correct extractions: prison inmates who wrote their inmate numbers with their names. One FY2018 row has no received date in the source. The queue's rules catch leaks between columns. In these samples they found none.
 - **Hand check: 269 of 270 fields right.** The one miss is a description that wraps in the middle of a contract number ("EP-W-07-" / "023.") and comes out with a space at the break. With 45 rows checked, the honest claim is "no row-placement errors in 45". The rule-of-three upper bound on the row error rate is about 7%.
-- **Full run:** the same code over all 17,006 pages would take about 1.5 minutes on a 4-core machine, at $0.
+- **Full run:** the same code over all 17,006 pages would take 1.5 to 2 minutes on a 4-core machine (the notebook prints the estimate from that run's speed), at $0.
 - **Who asks (orgs only, `outputs/top_organizations.csv`):** in FY2010 environmental consultants and data resellers lead (Pennoni, DAI Environmental, EDR). In FY2018, E&E News is first and 23% of requests name no organization. In FY2025 Q4, the Oversight Project filed 426 of 2,096 requests (20%), more than any other requester by far.
 
 ## What didn't work
