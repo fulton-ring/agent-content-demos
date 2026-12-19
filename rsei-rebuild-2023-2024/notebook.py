@@ -559,7 +559,7 @@ def _(RESULTS, backtest_frames, plt, published_county):
         xscale="log",
         yscale="log",
         xlabel="EPA published 2022 county RSEI score",
-        ylabel="Rebuilt from 2018–2020 score-per-pound × TRI 2022 pounds",
+        ylabel="Rebuilt from RSEI 2018–2020 × TRI 2022 pounds",
         title="Backtest: 2022 county scores, rebuilt vs published",
     )
     _fig.tight_layout()
@@ -610,11 +610,15 @@ def _(RESULTS, con, pd, published_county, rebuild):
     _levels = []
     for _year in (2023, 2024, 2025):
         _rows = rebuild(_year, (2020, 2022))
-        _cols.append(_rows.groupby("fips").score.sum().rename(f"rebuilt_{_year}"))
+        _by_county = _rows.groupby("fips").score.sum()
+        _cols.append(_by_county.rename(f"rebuilt_{_year}"))
         _lv = _rows.groupby("level").score.sum()
         _levels.append((100 * _lv / _lv.sum()).round(2).rename(_year))
         if _year == 2024:
-            _rows.groupby(["fips", "chemical"]).score.sum().reset_index().sort_values(
+            # How much of each county's 2024 score is estimated rather than carried forward.
+            _estimated = _rows[_rows.level != "facility history"].groupby("fips").score.sum()
+            _cols.append((100 * _estimated / _by_county).round(0).rename("pct_estimated_2024"))
+            _rows.groupby(["fips", "chemical", "level"]).score.sum().reset_index().sort_values(
                 "score", ascending=False
             ).head(50).to_csv(RESULTS / "top_county_chemicals_2024.csv", index=False)
     county_scores = pd.concat(_cols, axis=1).fillna(0)
@@ -625,7 +629,12 @@ def _(RESULTS, con, pd, published_county, rebuild):
         RESULTS / "county_scores_2022_2025.csv"
     )
     rebuild_levels = pd.concat(_levels, axis=1)
-    national = county_scores.drop(columns=["county", "st"]).sum().div(1e6).round(1)
+    national = (
+        county_scores[["published_2022", "rebuilt_2023", "rebuilt_2024", "rebuilt_2025"]]
+        .sum()
+        .div(1e6)
+        .round(1)
+    )
     national.rename("national score, millions")
     return county_scores, national, rebuild_levels
 
@@ -643,8 +652,11 @@ def _(county_scores, mo, national, rebuild_levels):
     National score (four media, facility counties): published 2022
     {national["published_2022"]:,}M; rebuilt 2023 {national["rebuilt_2023"]:,}M, 2024
     {national["rebuilt_2024"]:,}M, 2025 {national["rebuilt_2025"]:,}M.
-    {len(_new)} counties have a 2024 score but none in 2022 (new reporters, all on averaged
-    ratios). Share of rebuilt score by ratio level:
+    {len(_new)} counties have a 2024 score but none in 2022. In the table above,
+    `pct_estimated_2024` is the share of a county's 2024 score that comes from fallback ratios
+    rather than the facility's own history: the big jumps (mostly chromium) sit there, and are
+    the rows to check against the facility's TRI filing before quoting. Share of rebuilt score by
+    ratio level:
     """)
     return
 
