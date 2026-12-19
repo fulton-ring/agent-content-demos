@@ -108,7 +108,8 @@ def _(logs, mo):
     missing_years = [y for y in range(min(listed_years), max(listed_years) + 1) if y not in listed_years]
     print(f"Fiscal years listed: {min(listed_years)}-{max(listed_years)}; missing: {missing_years}")
     mo.md(
-        f"**{logs.height} PDFs** cover FY{min(listed_years)} to FY{max(listed_years)}. Missing years: **{missing_years}**."
+        f"**{logs.height} PDFs** cover FY{min(listed_years)} to FY{max(listed_years)}."
+        f" Missing years: **{missing_years}**."
     )
     return (missing_years,)
 
@@ -166,7 +167,7 @@ def _(mo):
 
 
 @app.cell
-def _(BeautifulSoup, ET, REPORTS_PAGE, get, pl):
+def _(BeautifulSoup, ET, REPORTS_PAGE, get, pl, re):
     def attr_ending(element: ET.Element, suffix: str) -> str:
         return next(v for k, v in element.attrib.items() if k.endswith(suffix))
 
@@ -181,7 +182,11 @@ def _(BeautifulSoup, ET, REPORTS_PAGE, get, pl):
     _received = []
     for _url in _xml_urls:
         root = ET.fromstring(get(_url))
-        fiscal_year = int(root.findtext(".//{*}DocumentFiscalYearDate") or 0)
+        # FY2010's report leaves the year field empty; its file name (epafy10.xml) says it.
+        _from_name = re.search(r"fy(\d\d)\.xml$", _url)
+        fiscal_year = int(root.findtext(".//{*}DocumentFiscalYearDate") or 0) or (
+            2000 + int(_from_name.group(1)) if _from_name else 0
+        )
         if fiscal_year < 2009:  # the logs start in FY2009; FY2007-08 reports use an older schema
             continue
         section = root.find(".//{*}ProcessedRequestSection")
@@ -226,7 +231,11 @@ def _(OUT_DIR, files, missing_years, pl, reported):
             pl.len().alias("files"),
             pl.col("pages").sum(),
             pl.col("text_layer").all(),
-            pl.col("printed_total").sum().alias("printed_total"),
+            # A year's printed total is known only if every file in it prints one.
+            pl.when(pl.col("printed_total").is_null().any())
+            .then(None)
+            .otherwise(pl.col("printed_total").sum())
+            .alias("printed_total"),
             pl.col("printed_total").is_null().sum().alias("files_without_total"),
         )
         .join(reported, on="fiscal_year", how="full", coalesce=True)

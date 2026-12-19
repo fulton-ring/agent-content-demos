@@ -33,9 +33,9 @@ def _(mo):
 
     | Sample | Why |
     |---|---|
-    | FY2010 (511 pages) | oldest layout: ruled cells, IDs like `01-FOI-00043-10`, prints its own total |
-    | FY2018 (963 pages) | middle years: no cell borders, text bottom-aligned, IDs like `EPA-R7-2018-011910`, no total |
-    | FY2025 Q4 (324 pages) | quarterly logs: ruled cells that split across pages, IDs like `2025-EPA-07196`, prints its total |
+    | FY2010 (511 pages) | oldest layout: ruled cells, IDs like `01-FOI-00043-10`, prints a total |
+    | FY2018 (963 pages) | middle years: no borders, bottom-aligned text, IDs like `EPA-R7-2018-011910`, no total |
+    | FY2025 Q4 (324 pages) | quarterly: ruled cells split across pages, IDs like `2025-EPA-07196`, prints a total |
     """)
     return
 
@@ -141,8 +141,10 @@ def _(mo):
 
     We don't hard-code which file is which. Bottom-aligned pages always end on a key line, because Excel doesn't
     split a row across pages, so a file where 90% or more of pages end on a key line is treated as bottom-aligned.
-    Header lines (all words are header labels) and everything above them, and the printed "Total No of..." line,
-    are dropped.
+    Header lines (two or more words, all of them header labels, above the page's first key line) and everything
+    above them are dropped, and so is the printed "Total No of..." line. Our first header rule had no "above the
+    first key line" condition; a wrapped description line reading just "request" then counted as a header and
+    took 22 FY2010 requests with it.
     """)
     return
 
@@ -154,7 +156,7 @@ def _(DATA_DIR, FIELDS, SAMPLES, layouts, page_lines, pl, pymupdf, re, time):
     def is_key(cells: list[str]) -> bool:
         return bool(ID_PATTERN.match(cells[0]))
 
-    records = []
+    records: list[tuple[str, int, list[list[str]]]] = []  # (sample, page, text pieces per field)
     _timings = []
     for _name, _file in SAMPLES.items():
         _start = time.perf_counter()
@@ -163,8 +165,11 @@ def _(DATA_DIR, FIELDS, SAMPLES, layouts, page_lines, pl, pymupdf, re, time):
         _pages = []
         for _page in pymupdf.open(DATA_DIR / _file):
             _lines = [c for c in page_lines(_page, _layout["left_edges"]) if not re.match(r"Total No of", " ".join(c))]
+            _first_key = next((i for i, c in enumerate(_lines) if is_key(c)), len(_lines))
             _header_at = [
-                i for i, c in enumerate(_lines) if {w.lower() for w in " ".join(c).split()} <= _header_words | {""}
+                i
+                for i, c in enumerate(_lines[:_first_key])
+                if len(_w := " ".join(c).lower().split()) >= 2 and set(_w) <= _header_words
             ]
             _pages.append(_lines[_header_at[-1] + 1 :] if _header_at else _lines)
         _bottom = sum(1 for p in _pages if p and is_key(p[-1])) >= 0.9 * len(_pages)
@@ -180,7 +185,7 @@ def _(DATA_DIR, FIELDS, SAMPLES, layouts, page_lines, pl, pymupdf, re, time):
                     else:
                         _fields = [[c] for c in _cells]
                     _open = _fields
-                    records.append({"sample": _name, "page": _page_number, "_fields": _open})
+                    records.append((_name, _page_number, _open))
                 elif _bottom:
                     for i, text in enumerate(_cells):
                         _pending[i].append(text)
@@ -193,9 +198,9 @@ def _(DATA_DIR, FIELDS, SAMPLES, layouts, page_lines, pl, pymupdf, re, time):
 
     table = pl.DataFrame(
         [
-            {"sample": r["sample"], "page": r["page"]}
-            | {f: " ".join(t for t in r["_fields"][i] if t).strip() for i, f in enumerate(FIELDS)}
-            for r in records
+            {"sample": sample, "page": page}
+            | {f: " ".join(t for t in pieces[i] if t).strip() for i, f in enumerate(FIELDS)}
+            for sample, page, pieces in records
         ]
     )
     timings = pl.DataFrame(_timings)
@@ -275,6 +280,7 @@ def _(date, datetime, pl, samples, table):
         .len()
         .sort("sample", "len", descending=[False, True])
     )
+    print(reasons)
     reasons
     return checked, reasons
 
@@ -302,6 +308,8 @@ def _(OUT_DIR, SAMPLES, checked, pl, samples, timings):
             pl.len().alias("rows_extracted"),
             pl.col("passes").sum().alias("rows_pass"),
             pl.col("page").max().alias("pages"),
+            pl.col("received").min().alias("first_received"),
+            pl.col("received").max().alias("last_received"),
         )
         .join(
             samples.with_columns(
@@ -316,6 +324,7 @@ def _(OUT_DIR, SAMPLES, checked, pl, samples, timings):
             (pl.col("rows_extracted") / pl.col("reported_received")).round(3).alias("share_of_reported_year"),
             (pl.col("extract_seconds") / pl.col("pages")).round(4).alias("seconds_per_page"),
         )
+        .with_columns(pl.col("extract_seconds").round(2))
         .sort("sample")
     )
     summary.write_csv(OUT_DIR / "sample_summary.csv")
@@ -331,30 +340,39 @@ def _(mo):
     ## Step 6: field accuracy against a hand-checked answer key
 
     Counts can match while fields are shifted. `answer_key.csv` holds 15 requests per sample, picked at random
-    (seed 348) and checked by hand against the printed page: request ID, page, organization, received date, and
-    the description's first and last three words (so a lost wrapped line shows). Requester names are stored only as a SHA-256 hash of the
-    name in lower case with spaces collapsed, so the public repo holds no personal names but the check still
-    tells whether the right name landed in the right row.
+    (seed 348) and read by hand off the rendered page: request ID, page, organization, received date, requester
+    name, and the description's first and last three words (the last words show whether a wrapped line went
+    missing or landed in the wrong request). Names and description words can identify people, so the key stores
+    them only as a SHA-256 fingerprint of the text in lower case with spaces collapsed. The public repo holds no
+    names, and the check still tells whether the right text landed in the right row.
     """)
     return
 
 
 @app.cell
 def _(Path, checked, hashlib, pl):
-    def name_hash(name: str) -> str:
-        return hashlib.sha256(" ".join(name.lower().split()).encode()).hexdigest()[:16]
+    def fingerprint(text: str) -> str:
+        return hashlib.sha256(" ".join(text.lower().split()).encode()).hexdigest()[:16]
 
     key = pl.read_csv(Path(__file__).parent / "answer_key.csv", infer_schema=False).fill_null("")
-    _ours = checked.select(
-        "sample",
-        "request_id",
-        "page",
-        "organization",
-        "received_date",
-        pl.col("description").str.split(" ").list.head(3).list.join(" ").alias("description_start"),
-        pl.col("description").str.split(" ").list.tail(3).list.join(" ").alias("description_end"),
-        pl.col("requester_name").map_elements(name_hash, return_dtype=pl.String).alias("name_hash"),
-    ).with_columns(pl.col("page").cast(pl.String))
+    _ours = (
+        checked.select(
+            "sample",
+            "request_id",
+            "page",
+            "organization",
+            "received_date",
+            pl.col("description").str.split(" ").list.head(3).list.join(" ").alias("description_start"),
+            pl.col("description").str.split(" ").list.tail(3).list.join(" ").alias("description_end"),
+            pl.col("requester_name").alias("name_hash"),
+        )
+        .with_columns(
+            pl.col("description_start", "description_end", "name_hash").map_elements(
+                fingerprint, return_dtype=pl.String
+            ),
+        )
+        .with_columns(pl.col("page").cast(pl.String))
+    )
     _compared = key.join(_ours, on=["sample", "request_id"], how="left", suffix="_ours")
     _fields = ["page", "organization", "received_date", "description_start", "description_end", "name_hash"]
     field_accuracy = (
@@ -405,7 +423,7 @@ def _(OUT_DIR, checked, pl):
         .group_by("sample", "organization")
         .len("requests")
         .with_columns((pl.col("requests") / pl.col("requests").sum().over("sample")).round(4).alias("share"))
-        .sort(["sample", "requests"], descending=[False, True])
+        .sort(["sample", "requests", "organization"], descending=[False, True, False])
         .group_by("sample", maintain_order=True)
         .head(15)
     )
@@ -440,10 +458,10 @@ def _(mo):
     mo.md(r"""
     ## What didn't work: PyMuPDF's table finder on every page
 
-    Our first try ran `page.find_tables()` on every page. On the ruled files it found the right count (10,398
-    and 2,096 rows) but took 150-190 seconds per file. On unruled FY2018 it guessed columns from text gaps, so
-    rows came back with 3 to 12 columns. We time it on FY2018's first 20 pages to show the problem without
-    spending eight minutes.
+    Our first try (an exploration run, not repeated here) ran `page.find_tables()` on every page. On the ruled
+    files it found the right counts (10,398 and 2,096 rows) but took 150-190 seconds per file. On unruled FY2018
+    it guessed columns from text gaps, so rows came back with 3 to 12 columns. Here we time it on FY2018's first
+    20 pages to show the problem without spending eight minutes.
     """)
     return
 
