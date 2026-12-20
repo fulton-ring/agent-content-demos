@@ -697,7 +697,9 @@ def _(OUT_DIR, orgs, pl):
         .fill_null(0)
     )
     _years = [c for c in org_by_year.columns if c != "org"]
-    org_by_year = org_by_year.with_columns(pl.sum_horizontal(_years).alias("total")).sort("total", descending=True)
+    org_by_year = org_by_year.with_columns(pl.sum_horizontal(_years).alias("total")).sort(
+        ["total", "org"], descending=[True, False]
+    )
     org_by_year.write_csv(OUT_DIR / "organizations_by_year.csv")
     with pl.Config(tbl_rows=25, tbl_cols=-1, tbl_width_chars=160, fmt_str_lengths=40):
         print(

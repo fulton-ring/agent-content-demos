@@ -2,7 +2,7 @@
 
 **Question:** can EPA's FOIA request logs (26 PDFs on the [Historic FOIA Logs](https://www.epa.gov/foia/historic-foia-logs) page, FY2009 to FY2026) become one clean table of who asks EPA for what?
 
-**Answer: yes. All 26 logs now make one table of 147,772 requests**, built in about 75 seconds of parsing at $0, with 98.8% of rows passing every check without review. Every log is a born-digital PDF printed from a spreadsheet, so no OCR is needed. The hard part isn't extraction. It's that **the public record has holes**: in five fiscal years, the logs hold 15,467 fewer requests than EPA reported receiving to the Department of Justice. FY2014 has no log. FY2017 starts on 28 November 2016. FY2018 stops at exactly 10,000 rows. FY2024's April is almost empty, and FY2025 is 6% short.
+**Answer: yes. All 26 logs now make one table of 147,772 requests**, built in about 80 seconds of parsing at $0, with 98.8% of rows passing every check without review. Every log is a born-digital PDF printed from a spreadsheet, so no OCR is needed. The hard part isn't extraction. It's that **the public record has holes**: in five fiscal years, the logs hold 15,467 fewer requests than EPA reported receiving to the Department of Justice. FY2014 has no log. FY2017 starts on 28 November 2016. FY2018 stops at exactly 10,000 rows. FY2024's April is almost empty, and FY2025 is 6% short.
 
 ## Run it
 
@@ -10,7 +10,7 @@
 ./run.sh
 ```
 
-It needs [uv](https://docs.astral.sh/uv/) and takes about 6 minutes, most of it the HTML exports. No API keys, no paid services, $0. `run.sh` runs three notebooks as scripts and exports them to HTML with their outputs:
+It needs [uv](https://docs.astral.sh/uv/) and takes about 4 minutes, half of it the HTML exports. No API keys, no paid services, $0. `run.sh` runs three notebooks as scripts and exports them to HTML with their outputs:
 
 1. [`1_inventory.py`](1_inventory.py): lists every log on the EPA page, downloads them to `data/` (git-ignored), checks for text layers, and compares printed totals with EPA's Annual FOIA Reports to DOJ.
 2. [`2_extract.py`](2_extract.py): extracts three sample years and checks them against printed totals and a hand-checked answer key.
