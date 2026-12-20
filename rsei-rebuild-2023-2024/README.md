@@ -19,7 +19,7 @@ Issue: [#349](https://github.com/fulton-ring/agent-content-demos/issues/349).
 
 Needs [uv](https://docs.astral.sh/uv/). The first run downloads about 1.3 GB into `data/` (two
 RSEI public release zips of ~430 MB each and eight TRI yearly files of ~63 MB each; about 5 GB
-on disk once the zips are extracted). A clean checkout took 9.5 minutes here. Later runs reuse `data/` and take about 30 seconds. Set `RSEI_DATA_DIR`
+on disk once the zips are extracted). A clean checkout took 9.5 to 10.5 minutes in two runs. Rerunning overwrites `results/`; tiny diffs in row order and Wayback timestamps are expected. Later runs reuse `data/` and take about 30 seconds. Set `RSEI_DATA_DIR`
 or `RSEI_RESULTS_DIR` to put files elsewhere.
 
 To read it step by step: `uv run marimo edit notebook.py`.
@@ -39,7 +39,7 @@ All public, all downloaded at run time:
 
 | Question | Answer |
 |---|---|
-| 1. Are the method, toxicity weights and fate-and-transport inputs public? | **Partly.** The methodology, all six technical appendices and the toxicity weights are public and archived (12 of 12 documents return 200; all have Wayback copies). Per-facility model inputs (location, stack parameters, weather station, stream reach, chromium fraction) are in the public release. The **pipeline that runs AERMOD and the water model** for every facility is not published, so the score can't be recomputed from scratch without rebuilding that. |
+| 1. Are the method, toxicity weights and fate-and-transport inputs public? | **Partly.** The methodology, all six technical appendices and the toxicity weights are public and archived (12 of 12 documents return 200; all 12 had Wayback copies in the committed run; the Wayback lookup is flaky, so a rerun can show fewer). Per-facility model inputs (location, stack parameters, weather station, stream reach, chromium fraction) are in the public release. The **pipeline that runs AERMOD and the water model** for every facility is not published, so the score can't be recomputed from scratch without rebuilding that. |
 | 2. Are TRI 2023 and 2024 releases still downloadable? | **Yes**, and **2025 is out too** (21,387 facilities). EPA has released TRI data but not the RSEI scoring of it. |
 | 3. Does a rebuild of a published year match closely enough? | **Yes at county level**, using EPA's own modelled exposure carried forward (below). |
 
