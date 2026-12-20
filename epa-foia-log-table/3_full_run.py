@@ -153,7 +153,8 @@ def _(mo):
     ## Step 2: key lines, then requests
 
     As in notebook 2: a line whose ID cell is a request ID is a **key line**. Header lines above a page's first key
-    line, EPA's "(b)(6) exemption" banner and the printed "Total No of ..." line are dropped. Each file's
+    line, EPA's "(b)(6) exemption" banner, a page title ("3rd Quarter 2025 FOIA Log") and the printed total are
+    dropped. Each file's
     alignment comes from the data: if 90% or more of its pages end on a key line it is bottom-aligned (wrapped text
     sits above the key line), otherwise top-aligned (below it).
     """)
@@ -168,7 +169,8 @@ def _(FIELDS, HEADER_WORDS, ID_PATTERN, column_edges, printed_lines, pymupdf, re
         fragments: list[str] = []
         for _, words in printed_lines(page):
             cells = to_cells(words, edges)
-            if re.match(r"Total No of", " ".join(cells.values())):
+            text = " ".join(t for t in cells.values() if t)
+            if re.match(r"Total No of|Requests\s*:\s*[\d,]+$|((\d(st|nd|rd|th) Quarter \d{4}|FOIA Log)\s*)+$", text):
                 continue
             id_text = cells["request_id"].replace(" ", "")
             if id_text and ID_PATTERN.match("".join(fragments) + id_text):
@@ -202,7 +204,9 @@ def _(FIELDS, HEADER_WORDS, ID_PATTERN, column_edges, printed_lines, pymupdf, re
         pending: dict[str, list[str]] = {f: [] for f in FIELDS}
         for page_number, rows in enumerate(pages, start=1):
             for cells, is_key in rows:
+                # Only the key line's ID cell is the ID; other text in that column (page titles) is not.
                 if is_key and bottom:
+                    pending["request_id"] = []
                     records.append((page_number, {f: pending[f] + [cells[f]] for f in FIELDS}))
                     pending = {f: [] for f in FIELDS}
                 elif is_key:
@@ -211,7 +215,7 @@ def _(FIELDS, HEADER_WORDS, ID_PATTERN, column_edges, printed_lines, pymupdf, re
                     for f in FIELDS:
                         pending[f].append(cells[f])
                 elif records:
-                    for f in FIELDS:
+                    for f in FIELDS[1:]:
                         records[-1][1][f].append(cells[f])
         rows_out = [
             {"page": page} | {f: " ".join(t for t in pieces[f] if t).strip() for f in FIELDS}
@@ -466,6 +470,31 @@ def _(OUT_DIR, by_file, pl, reported):
 @app.cell
 def _(mo):
     mo.md(r"""
+    Requests per month in the flagged years show where each gap sits: a month that is missing or nearly empty
+    (FY2017's October and November, FY2024's April), or no gap at all (FY2025 is thinner throughout).
+    """)
+    return
+
+
+@app.cell
+def _(checked, pl):
+    by_month = (
+        checked.filter(pl.col("fiscal_year").is_in([2017, 2018, 2024, 2025]))
+        .drop_nulls("received")
+        .group_by("fiscal_year", pl.col("received").dt.strftime("%Y-%m").alias("month"))
+        .len("requests")
+        .sort("month")
+        .pivot(on="fiscal_year", index="month", values="requests")
+    )
+    with pl.Config(tbl_rows=50):
+        print(by_month)
+    by_month
+    return
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
     ## Step 6: hand check of the new layouts
 
     Counts can match while fields are shifted, and the layouts that differ most from the three samples are those
@@ -518,7 +547,7 @@ def _(HERE, checked, hashlib, pl):
         "file",
         "request_id",
         pl.col("page").cast(pl.String),
-        pl.col("received_date"),
+        pl.col("received_date").str.extract(r"(\d{1,2}/\d{1,2}/\d{4}|#{3,})").fill_null(""),
         *[
             pl.col(source).map_elements(lambda t, f=fn: fingerprint(f(t)), return_dtype=pl.String).alias(name)
             for name, source, fn in [
@@ -658,7 +687,7 @@ def _(OUT_DIR, orgs, pl):
     )
     org_by_year = (
         orgs.with_columns(
-            pl.when(pl.col("org").is_in(_top) | (pl.col("org") == "(individual or none)"))
+            pl.when(pl.col("org").is_in(_top.to_list()) | (pl.col("org") == "(individual or none)"))
             .then(pl.col("org"))
             .otherwise(pl.lit("(all other organizations)"))
         )

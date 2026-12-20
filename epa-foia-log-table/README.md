@@ -2,7 +2,7 @@
 
 **Question:** can EPA's FOIA request logs (26 PDFs on the [Historic FOIA Logs](https://www.epa.gov/foia/historic-foia-logs) page, FY2009 to FY2026) become one clean table of who asks EPA for what?
 
-**Answer from three sample years: yes, and more easily than expected.** Every log is a born-digital PDF printed from a spreadsheet, so no OCR is needed. A short word-position parser rebuilt all 22,494 sample requests in 8 to 12 seconds. Row counts match EPA's own printed totals exactly, and 45 of 45 hand-checked rows have their fields in the right columns. The hard part isn't extraction. It's that **the logs themselves are incomplete**: FY2014 has no log at all, and the FY2018 log stops at exactly 10,000 rows, missing about 1,364 requests.
+**Answer: yes. All 26 logs now make one table of 147,772 requests**, built in about 75 seconds of parsing at $0, with 98.8% of rows passing every check without review. Every log is a born-digital PDF printed from a spreadsheet, so no OCR is needed. The hard part isn't extraction. It's that **the public record has holes**: in five fiscal years, the logs hold 15,467 fewer requests than EPA reported receiving to the Department of Justice. FY2014 has no log. FY2017 starts on 28 November 2016. FY2018 stops at exactly 10,000 rows. FY2024's April is almost empty, and FY2025 is 6% short.
 
 ## Run it
 
@@ -10,62 +10,86 @@
 ./run.sh
 ```
 
-It needs [uv](https://docs.astral.sh/uv/) and takes about a minute. No API keys, no paid services, $0. `run.sh` runs the two notebooks as scripts and exports them to HTML with their outputs:
+It needs [uv](https://docs.astral.sh/uv/) and takes about 6 minutes, most of it the HTML exports. No API keys, no paid services, $0. `run.sh` runs three notebooks as scripts and exports them to HTML with their outputs:
 
 1. [`1_inventory.py`](1_inventory.py): lists every log on the EPA page, downloads them to `data/` (git-ignored), checks for text layers, and compares printed totals with EPA's Annual FOIA Reports to DOJ.
-2. [`2_extract.py`](2_extract.py): extracts three sample years, checks every row, compares counts and a hand-checked answer key, and counts requests by organization.
+2. [`2_extract.py`](2_extract.py): extracts three sample years and checks them against printed totals and a hand-checked answer key.
+3. [`3_full_run.py`](3_full_run.py): runs a generalized parser over all 26 logs, checks each fiscal year's completeness, hand-checks the new layouts, and counts requests by organization.
 
-To read them with outputs, open `outputs/1_inventory.html` and `outputs/2_extract.html`, or run `uv run marimo edit 2_extract.py`.
+To read them with outputs, open `outputs/*.html`, or run `uv run marimo edit 3_full_run.py`.
 
 ## Data
 
 - **Logs:** the 26 PDFs on EPA's Historic FOIA Logs page, read live and downloaded at run time (17,006 pages). Not committed.
 - **Outside answer key for counts:** EPA's [Annual FOIA Reports](https://www.epa.gov/foia/annual-reports) to DOJ, published as XML (FY2010 to FY2025). We take the agency-wide "requests received" figure.
-- **Answer key for fields:** [`answer_key.csv`](answer_key.csv), 15 random rows per sample (seed 348), read by hand from rendered pages. Names and description words are stored only as SHA-256 fingerprints, so the repo holds no personal data.
+- **Answer keys for fields:** [`answer_key.csv`](answer_key.csv) (45 rows from the three samples) and [`answer_key_full_run.csv`](answer_key_full_run.csv) (120 rows from the 12 files with new layouts, seed 353), read by hand from rendered pages. Names, organizations and description words are stored only as SHA-256 fingerprints, so the repo holds no personal data.
 
-## Results
+## Results: every fiscal year
 
-Numbers from the last `./run.sh` (`outputs/sample_summary.csv`, `outputs/inventory_by_year.csv`).
+Numbers from the last `./run.sh` (`outputs/full_run_by_year.csv`, per file in `outputs/full_run_by_file.csv`).
 
-**All 26 files**
-
-| Check | Result |
-|---|---|
-| Fiscal years listed | FY2009 to FY2026; **FY2014 missing** (EPA told DOJ it received 10,470 requests that year) |
-| Born-digital (text layer) | 26 of 26 files; no OCR needed |
-| Printed total vs annual report | FY2010 10,398 vs 10,409; FY2011 10,112 vs 10,123; FY2012 9,689 vs 9,689. Most files from FY2013 onward print no total. |
-| Column labels | 5 fields in the same order every sampled year; labels vary ("Tracking Number" / "Request ID") |
-| Request ID schemes | change at least four times: `02-RIN-…-09` (2009), `01-FOI-…-10` (2010-12), `EPA-R7-2018-…` (2013-21), `2025-EPA-…` (2022+) |
-
-**Three samples**
-
-| Sample | Pages | Layout | Rows extracted | Printed total | EPA reported (year) | Pass without review | Hand check (15 rows × 6 fields) | Seconds (2 runs) |
+| FY | Files | Rows | EPA reported | Share | Pass without review | First received | Last received | Flag |
 |---|---|---|---|---|---|---|---|---|
-| FY2010 | 511 | ruled, top-aligned | 10,398 | 10,398 | 10,409 | 10,396 (99.98%) | 89 / 90 | 1.8-2.3 |
-| FY2018 | 963 | unruled, bottom-aligned | **10,000** | none | 11,364 | 9,988 (99.88%) | 90 / 90 | 4.6-7.1 |
-| FY2025 Q4 | 324 | ruled, split across pages | 2,096 | 2,096 | 8,651 (whole year) | 2,096 (100%) | 90 / 90 | 2.0-2.3 |
+| 2009 | 1 | 10,281 | | | 99.94% | 2008-10-01 | 2009-09-30 | no report to compare |
+| 2010 | 1 | 10,398 | 10,409 | 99.9% | 99.98% | 2009-10-01 | 2010-09-30 | |
+| 2011 | 1 | 10,112 | 10,123 | 99.9% | 99.97% | 2010-10-01 | 2011-09-30 | |
+| 2012 | 1 | 9,689 | 9,689 | 100.0% | 99.97% | 2011-10-03 | 2012-09-28 | |
+| 2013 | 1 | 9,783 | 9,951 | 98.3% | 99.70% | 2012-10-01 | 2013-09-27 | |
+| 2014 | 0 | 0 | 10,470 | 0% | | | | **no log** |
+| 2015 | 1 | 10,764 | 10,910 | 98.7% | 99.83% | 2014-10-01 | 2015-09-29 | |
+| 2016 | 1 | 10,258 | 10,403 | 98.6% | 99.84% | 2015-10-01 | 2016-09-29 | |
+| 2017 | 1 | 9,157 | 11,518 | 79.5% | 99.69% | 2016-11-28 | 2017-09-29 | **starts late, under 98%** |
+| 2018 | 1 | 10,000 | 11,364 | 88.0% | 99.88% | 2017-11-06 | 2018-09-28 | **round-number cap, starts late, under 98%** |
+| 2019 | 1 | 8,845 | 8,869 | 99.7% | 81.91% | 2018-10-01 | 2019-09-30 | 1,600 dates not printed |
+| 2020 | 1 | 6,851 | 6,891 | 99.4% | 99.93% | 2019-10-01 | 2020-09-30 | |
+| 2021 | 1 | 6,425 | 6,485 | 99.1% | 99.97% | 2020-10-01 | 2021-09-30 | |
+| 2022 | 1 | 6,666 | 6,636 | 100.5% | 99.88% | 2021-10-01 | 2022-09-30 | |
+| 2023 | 1 | 6,524 | 6,588 | 99.0% | 99.91% | 2022-10-03 | 2023-09-29 | |
+| 2024 | 4 | 6,779 | 7,551 | 89.8% | 99.94% | 2023-10-01 | 2024-09-30 | **Q3 starts late, under 98%** |
+| 2025 | 4 | 8,151 | 8,651 | 94.2% | 99.90% | 2024-10-01 | 2025-09-30 | **under 98%** |
+| 2026 | 4 | 7,089 | | | 99.89% | 2025-10-01 | 2026-09-30 | no report yet |
 
-![Counts against the answer keys](screenshots/counts_and_accuracy.png)
+**Incomplete years** (under 98% of the reported count, a round-number row count, or a log starting or ending more than 7 days inside its period):
 
-- **The FY2018 log is truncated.** It holds exactly 10,000 requests, the first dated 2017-11-06. October 2017 and early November are missing: 1,364 requests (12%) that EPA reported to DOJ. That looks like a 10,000-row export cap. Years with more than 10,000 requests need their row counts checked against the annual report.
-- **Review queue: 14 rows of 22,494.** 13 have digits in the requester name, and all 13 look like correct extractions: prison inmates who wrote their inmate numbers with their names. One FY2018 row has no received date in the source. The queue's rules catch leaks between columns. In these samples they found none.
-- **Hand check: 269 of 270 fields right.** The one miss is a description that wraps in the middle of a contract number ("EP-W-07-" / "023.") and comes out with a space at the break. With 45 rows checked, the honest claim is "no row-placement errors in 45". The rule-of-three upper bound on the row error rate is about 7%.
-- **Full run:** the same code over all 17,006 pages would take 1.5 to 2 minutes on a 4-core machine (the notebook prints the estimate from that run's speed), at $0.
-- **Who asks (orgs only, `outputs/top_organizations.csv`):** in FY2010 environmental consultants and data resellers lead (Pennoni, DAI Environmental, EDR). In FY2018, E&E News is first and 23% of requests name no organization. In FY2025 Q4, the Oversight Project filed 426 of 2,096 requests (20%), more than any other requester by far.
+| FY | Missing vs reported | What the log shows |
+|---|---|---|
+| 2014 | 10,470 (all) | no log on EPA's page |
+| 2017 | 2,361 (20%) | first request dated 2016-11-28: October and most of November 2016 are missing (87 November rows) |
+| 2018 | 1,364 (12%) | exactly 10,000 rows, first dated 2017-11-06: an apparent export cap |
+| 2024 | 772 (10%) | the Q3 log starts 2024-04-30, so April 2024 has 24 rows against about 550 in other months |
+| 2025 | 500 (6%) | no date gap; every month is present, just thinner |
+
+FY2013, FY2015 and FY2016 are 1.3% to 1.7% short (145 to 168 requests each), under the flag line. FY2022 holds 30 more rows than EPA reported. The annual report counts requests received and the log lists requests logged, so small gaps either way are expected. FY2009 and FY2026 have no annual report on EPA's page to compare with.
+
+**Printed totals:** 8 of the 10 files that print one match it exactly. Two don't, and in both the gap is in EPA's total: FY2026 Q4 prints 1,868 and holds 1,867 request IDs and 1,867 received dates; FY2022 prints 6,677 (split over two lines, which notebook 1 first missed) and holds 6,666 received dates, our row count.
+
+**Review queue: 1,759 of 147,772 rows (1.2%).** 1,600 of them are one source defect: **the FY2019 log prints `#########` instead of the date** for 1,600 requests (Excel's sign that the column was too narrow when the PDF was made). Those dates are not in the PDF. FY2017 drops the glyph "1" in places (`12/30/20 6`); we read the gap as "1" in 812 dates, and every repaired date falls inside the fiscal year. 153 request IDs appear in two consecutive quarterly files with different dates, so the table holds 147,618 distinct IDs.
+
+**Hand check of the new layouts: 719 of 720 fields right** (120 random rows, 10 from each of FY2019, FY2020 and the 10 quarterly files from FY2024 Q2 on, FY2025 Q4 excepted; seed 353). Readers transcribed the rendered pages without seeing our output. The first comparison found 717 of 720. Two misses were ours to fix: the page title "3rd Quarter 2025 FOIA Log" leaked into 159 names and IDs in that file, and the key had "N/A" where the table, by rule, has a blank organization. The one remaining miss is an unprintable glyph in an FY2019 description that the reader could only mark as unknown. With 120 rows checked, the rule-of-three bound on the row error rate is about 2.5%.
+
+## Results: who asks
+
+[`outputs/organizations_by_year.csv`](outputs/organizations_by_year.csv) counts requests per fiscal year for the top 200 organizations, plus "(individual or none)" and "(all other organizations)". Names are merged by normalizing (case, punctuation, `&`, legal suffixes) and then by [`org_crosswalk.csv`](org_crosswalk.csv), 45 hand-accepted merges with a reason for each. Renames and acquisitions are kept separate, as are look-alikes that are different bodies ("Oversight Project" and "Project On Government Oversight").
+
+- **E&E News** is the largest single requester across the whole run: 3,384 requests, 260 to 372 a year since FY2015.
+- **18% of requests name no organization** (26,370), and 42% come from organizations outside the top 200 (62,050): the long tail of environmental consultants doing property due diligence. Merging cut 20,751 distinct organization spellings to 17,265.
+- **Consultants rise and fall.** DAI Environmental filed 186 requests in FY2010 and none in FY2025. Whitestone Associates peaked at 260 in FY2018.
+- **The Heritage Foundation and its Oversight Project**: none before FY2024, then 534 requests under "Heritage Foundation" in FY2024, and 480 (FY2025) and 398 (FY2026) under "Oversight Project". The crosswalk keeps the two names apart.
 
 ## What didn't work
 
-- **PyMuPDF's table finder on every page** (`page.find_tables()`, our first try). In an exploration run, not part of `run.sh`, it found the right counts on the ruled files but took 150-190 s per file. On unruled FY2018 it took 452 s and split rows into 3 to 12 columns, keeping 9,655 IDs in the ID column. The notebook now uses it only on page 1, to find the column edges. Its last cell reruns it on 20 FY2018 pages (about 12 s, with rows of 4 and 5 columns) so the failure can be reproduced.
-- **Our first header rule** dropped every line above a line made only of header words. A wrapped description reading just "request" counted as a header and lost 22 FY2010 requests. The printed total caught it, and the rule now looks only above a page's first ID line.
-- **Counting IDs with a regex on plain text** (an exploration script, not committed) worked for 2009-2018 but found almost none for 2019, 2020 and 2024 Q2 onward, where the ID shares a text line with the name. Column positions are needed.
+- **Notebook 2's parser on the other 23 files** found 0 rows in FY2009-12 at first: their header labels are centred, so label positions are not column edges. It then got dates wrong in FY2017 and FY2019, lost names in FY2022 where the ID wraps across lines, and (found by the hand check) appended page titles to IDs and names in FY2025 Q3. `3_full_run.py` step 1 lists the four changes that fixed these.
+- **A "centre-aligned" mode** for FY2019-20. FY2020's text looked centred in its cells; it is bottom-aligned, with long descriptions overflowing and printing over the next row. That text is garbled in the PDF itself ("incide t reports", "epo ts").
+- **rapidfuzz `token_set_ratio`** to propose organization merges: every pair sharing the word "environmental" scored 87 or more. The notebook uses plain `ratio` (88 or more) plus "one name begins the other".
+- From notebook 2: PyMuPDF's table finder on every page (slow, breaks on unruled pages), and regex ID counting on plain text (misses wrapped IDs).
 
 ## What this doesn't show
 
-- Only 3 of 26 files were extracted. The other 23 may hold layouts we haven't seen. The parser detects top- vs bottom-alignment from the data, not by year, but a new layout would need checking.
-- Organization names are grouped by case and spacing only. "Whitestone Associates, Inc." and "Whitestone Associates Inc" count separately, and some names are cut off in EPA's own PDF ("…Environmental Stewardshi"). A per-organization ranking needs a crosswalk.
-- Requester names are personal, and some are especially sensitive (inmates). The record-level table stays in `data/` and is never committed; the outputs are organization counts only.
-- What people ask for (topics) isn't classified here. Descriptions are free text, often whole letters, and the FY2018 file has mojibake (`â€™`) printed in the PDF itself.
+- **Descriptions where text overflows its cell** (FY2020, some FY2019) are as garbled as EPA's PDF. Counts, IDs, names, organizations and dates are unaffected.
+- **Organizations outside the top 200** are normalized but not crosswalked. Corporate renames are not merged.
+- **Topics** (what people ask for) aren't classified.
+- **Requester names are personal**, and some are especially sensitive (inmates). The record-level table stays in `data/` and is never committed. The committed outputs are counts and organizations.
 
 ## What we looked at first
 
-PyMuPDF `find_tables` (fails on unruled pages, see above) and pdfplumber `extract_tables` (found no table on FY2018's first pages in our exploration). The word-to-column parser is about 40 lines in `2_extract.py`, steps 2-3.
+PyMuPDF `find_tables` (used only on page 1, for column edges) and pdfplumber `extract_tables` (no table found on unruled pages), then our word-to-column parser in `3_full_run.py` steps 1-2. rapidfuzz for proposing organization merges.
