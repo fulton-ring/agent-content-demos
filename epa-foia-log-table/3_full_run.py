@@ -17,9 +17,9 @@ def _():
     import marimo as mo
     import polars as pl
     import pymupdf
-    from rapidfuzz import fuzz, process
+    from rapidfuzz import fuzz
 
-    return Path, date, datetime, fuzz, hashlib, mo, os, pl, process, pymupdf, random, re, time
+    return Path, date, datetime, fuzz, hashlib, mo, os, pl, pymupdf, random, re, time
 
 
 @app.cell
@@ -59,16 +59,17 @@ def _(mo):
 
     Opening the other 23 files showed four things the samples didn't have. Each needed a small change:
 
-    | What we found | Files | Change |
-    |---|---|---|
-    | No ruled table on page 1, so the table finder can't find column edges; FY2013-16 also put **Received Date before Description** | FY2013-16, FY2019-20, FY2022-23 | read column edges from the header labels' positions, and map labels to fields by name, not by order |
-    | The request ID **wraps over two or three lines** (`EPA-R4-` / `2019-` / `009241`), so no single line looks like an ID | FY2019, FY2020, FY2022, some quarters | a line whose ID cell ends in `-` starts a fragment; the fragments and the line that completes the ID become one key line |
-    | Extra columns right of the date (exemptions, disposition) | FY2017 | the date is read with a date pattern from the date cell; other text there is kept aside |
-    | Description text running into the date column | FY2019 | same: only the date pattern counts as the date |
+    - **The table finder can't read page 1** of FY2013-16, FY2019-20 and FY2022-23, and FY2013-16 put
+      **Received Date before Description**. Change: read column edges from where the header labels are printed,
+      and map labels to fields by name ("Requester Organization" is the organization), not by order.
+    - **The request ID wraps over two or three lines** (`EPA-R4-` / `2019-` / `009241`) in FY2019, FY2020, FY2022
+      and some quarters, so no single line looks like an ID. Change: a line whose ID cell ends in `-` starts a
+      fragment; the fragments and the line that completes the ID become one key line.
+    - **Extra columns right of the date** (exemptions, disposition) in FY2017, and **description text running into
+      the date column** in FY2019. Change: the date is the date pattern in the date cell; other text is ignored.
 
-    The ruled files (FY2009-12, FY2017-18, FY2021, all quarters) still take their column edges from PyMuPDF's
-    table finder on page 1, as in notebook 2, because their header labels are centred and don't line up with the
-    data.
+    Where the table finder does read a five-column header on page 1 (FY2009-12, FY2017-18, FY2021, all quarters),
+    its cell edges are used, as in notebook 2: those headers are centred and don't line up with the data.
     """)
     return
 
@@ -497,7 +498,7 @@ def _(checked, pl, random):
     hand_sample = pl.concat(
         [
             checked.filter(pl.col("file") == f)
-            .sort("request_id")
+            .sort("request_id", maintain_order=True)
             .select("file", "request_id")
             .pipe(lambda d: d[sorted(_rng.sample(range(d.height), 10))])
             for f in HAND_CHECK_FILES
@@ -570,9 +571,12 @@ def _(mo):
 
     1. **Normalize**: lower case, `&` to "and", drop punctuation, a leading "the" and legal suffixes (inc, llc,
        corp, co, ltd, lp, llp, pc, pllc). This alone merges most spellings.
-    2. **Crosswalk**: `org_crosswalk.csv` maps the remaining variants among the top organizations to one name. We
-       built it by letting rapidfuzz propose pairs of top-300 names that score 90 or more, then accepting or
-       rejecting each by hand. The cell below prints the proposals the crosswalk does not settle, so new ones show.
+    2. **Crosswalk**: `org_crosswalk.csv` maps 45 remaining variants among the top organizations to one name, with
+       the reason for each. We built it from rapidfuzz proposals among the top 400 names, accepted by hand. It merges
+       spellings, short forms, typos and acronyms ("erm" = "environmental resources management"). It does **not**
+       merge renames or acquisitions (Weaver Boos Consultants became Weaver Consultants Group; both stay), nor
+       look-alikes that are different bodies ("oversight project" vs "project on government oversight"). The next
+       cell prints the pairs still unsettled: names one spelling apart, or one name the start of another.
 
     No individuals: a blank organization, words like "self", "individual" or "private citizen", and an
     organization that is the requester's own name all count as "(individual or none)".
@@ -599,7 +603,7 @@ def _(HERE, checked, pl):
             .str.strip_chars()
         )
 
-    _crosswalk = pl.read_csv(HERE / "org_crosswalk.csv")
+    _crosswalk = pl.read_csv(HERE / "org_crosswalk.csv").select("variant", "canonical")
     orgs = (
         checked.select(
             "fiscal_year", "file", normalized("organization").alias("org"), normalized("requester_name").alias("_name")
@@ -620,7 +624,7 @@ def _(HERE, checked, pl):
 
 
 @app.cell
-def _(fuzz, orgs, pl, process):
+def _(fuzz, orgs, pl):
     _top = (
         orgs.filter(pl.col("org") != "(individual or none)")
         .group_by("org")
@@ -631,8 +635,9 @@ def _(fuzz, orgs, pl, process):
     )
     _pairs = []
     for _i, _name in enumerate(_top):
-        for _other, _score, _ in process.extract(_name, _top[_i + 1 :], scorer=fuzz.token_set_ratio, limit=5):
-            if _score >= 90:
+        for _other in _top[_i + 1 :]:
+            _score = fuzz.ratio(_name, _other)
+            if _score >= 88 or _other.startswith(_name + " ") or _name.startswith(_other + " "):
                 _pairs.append({"org": _name, "other": _other, "score": round(_score)})
     unsettled = pl.DataFrame(_pairs, schema={"org": pl.String, "other": pl.String, "score": pl.Int64})
     print(f"{unsettled.height} near-duplicate pairs among the top 300 left after the crosswalk")
@@ -665,8 +670,10 @@ def _(OUT_DIR, orgs, pl):
     _years = [c for c in org_by_year.columns if c != "org"]
     org_by_year = org_by_year.with_columns(pl.sum_horizontal(_years).alias("total")).sort("total", descending=True)
     org_by_year.write_csv(OUT_DIR / "organizations_by_year.csv")
-    with pl.Config(tbl_rows=25, tbl_cols=12, fmt_str_lengths=40):
-        print(org_by_year.head(25))
+    with pl.Config(tbl_rows=25, tbl_cols=-1, tbl_width_chars=160, fmt_str_lengths=40):
+        print(
+            org_by_year.select("org", "total", "2010", "2015", "2018", "2020", "2022", "2024", "2025", "2026").head(25)
+        )
     org_by_year
     return
 
