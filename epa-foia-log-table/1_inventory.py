@@ -135,7 +135,7 @@ def _(DATA_DIR, get, logs, pl, pymupdf, re):
             path.write_bytes(get(log["url"]))
         doc = pymupdf.open(path)
         first_text = doc[0].get_text()
-        printed = re.search(r"Total No of (?:Cases|Requests)\s*:\s*([\d,]+)", doc[-1].get_text())
+        printed = re.search(r"Total No of\s+(?:Cases|Requests)\s*:\s*([\d,]+)", doc[-1].get_text())
         _rows.append(
             {
                 "fiscal_year": log["fiscal_year"],
