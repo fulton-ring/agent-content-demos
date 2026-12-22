@@ -200,7 +200,8 @@ def _(HARVARD, HIFLD, LAYER_CURRENCY_URL, MAX_PAGES, get, io, pd, zipfile):
         raise RuntimeError(f"STAC catalog still paging after {MAX_PAGES} pages")
 
     def version_key(collection_id: str) -> tuple[int, ...]:
-        return tuple(int(part) for part in collection_id.rsplit("/v", 1)[1].split("."))
+        # Versions are usually "1.0.0"; newer ones are timestamps like "20261111T211638Z", read as 0.
+        return tuple(int(part) if part.isdigit() else 0 for part in collection_id.rsplit("/v", 1)[1].split("."))
 
     stac_by_layer = {}
     for _c in sorted(_collections, key=lambda c: version_key(c["id"])):
