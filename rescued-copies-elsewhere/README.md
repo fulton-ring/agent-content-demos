@@ -58,7 +58,8 @@ CEJST, CDC's SVI, PAD-US 3.0, the National Wetlands Inventory and USGS's Watersh
 
 ## Results
 
-From the run of 2026-11-11 (`./run.sh`; numbers from `outputs/summary.json`). Cost $0.
+From the run of 2026-12-22 (`./run.sh`; numbers from `outputs/summary.json`), which matched the first run of
+2026-11-11 copy for copy. Cost $0.
 
 **Copies scored:** 38. That's 20 in HIFLD Next, 6 in DataLumos, 6 in Source Cooperative and 6 in Harvard's
 data.gov archive.
@@ -133,6 +134,9 @@ keep.
   random draw is mostly small research datasets, not the at-risk data people rescued.
 - **"From the copy" means a script can start the check**, not that it can judge it. A newer date at the source
   doesn't always mean newer data (see #171's two calls).
+- **Check 1 depends on live servers.** A source link that answers with a server error is tried three times. Before
+  that retry, one 502 from ScienceBase turned a Harvard copy from "from the copy" to "by hand" (3 / 29 / 6), so
+  a long outage at a source can still move the count.
 - **Text is scored by regex.** A date or URL in a README earns "by hand". We don't check that it's the right one.
 - **We looked for an existing tool first.** dataindex.us and ALFRED don't cover this (above). STAC, DataCite and
   DCAT-US each define the fields. The gap is which ones holders fill in, so the code is field lookups.
