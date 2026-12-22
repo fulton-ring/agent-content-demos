@@ -106,12 +106,20 @@ def _(requests, time):
         raise AssertionError("unreachable")
 
     def probe(url: str) -> int:
-        """HTTP status a script gets from a URL, or 0 if it can't connect. Never raises."""
-        try:
-            with requests.get(url, headers=HEADERS, timeout=30, stream=True, allow_redirects=True) as response:
-                return response.status_code
-        except requests.RequestException:
-            return 0
+        """HTTP status a script gets from a URL, or 0 if it can't connect. Never raises.
+
+        A server error or failed connection is tried again, so one passing outage doesn't flip a verdict."""
+        status = 0
+        for attempt in range(1, MAX_TRIES + 1):
+            try:
+                with requests.get(url, headers=HEADERS, timeout=30, stream=True, allow_redirects=True) as response:
+                    status = response.status_code
+            except requests.RequestException:
+                status = 0
+            if 0 < status < 500 or attempt == MAX_TRIES:
+                return status
+            time.sleep(2**attempt)
+        return status
 
     return get, probe
 
@@ -200,7 +208,8 @@ def _(HARVARD, HIFLD, LAYER_CURRENCY_URL, MAX_PAGES, get, io, pd, zipfile):
         raise RuntimeError(f"STAC catalog still paging after {MAX_PAGES} pages")
 
     def version_key(collection_id: str) -> tuple[int, ...]:
-        return tuple(int(part) for part in collection_id.rsplit("/v", 1)[1].split("."))
+        # Versions are usually "1.0.0"; newer ones are timestamps like "20261111T211638Z", read as 0.
+        return tuple(int(part) if part.isdigit() else 0 for part in collection_id.rsplit("/v", 1)[1].split("."))
 
     stac_by_layer = {}
     for _c in sorted(_collections, key=lambda c: version_key(c["id"])):
