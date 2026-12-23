@@ -889,7 +889,8 @@ def _(pl, results):
         pl.col("legacy_s").median().alias("legacy_median_s"),
         pl.col("new_s").median().alias("new_median_s"),
     )
-    print(by_service)
+    with pl.Config(fmt_str_lengths=80, tbl_rows=50, tbl_width_chars=250, tbl_cols=20):
+        print(by_service)
     by_service
     return
 
