@@ -1,0 +1,1027 @@
+{
+  "servers": [
+    {
+      "domain": "hifld.publicenvirodata.org",
+      "endpoint_url": "https://hifld.publicenvirodata.org/mcp",
+      "transport": "streamable-http",
+      "auth_required": false,
+      "authenticated": false,
+      "protocol_version": "2025-11-25",
+      "negotiated_version": "2025-11-25",
+      "rc_supported": false,
+      "rc_negotiated_version": "2025-11-25",
+      "server_info": {
+        "name": "HIFLD Dataset Explorer",
+        "version": "3.4.11"
+      },
+      "capabilities": {
+        "experimental": {},
+        "logging": {},
+        "prompts": {
+          "listChanged": true
+        },
+        "resources": {
+          "subscribe": false,
+          "listChanged": true
+        },
+        "tools": {
+          "listChanged": true
+        },
+        "extensions": {
+          "io.modelcontextprotocol/ui": {}
+        }
+      },
+      "counts": {
+        "tools": 16,
+        "resources": 1,
+        "resource_templates": 0,
+        "prompts": 0
+      },
+      "errors": []
+    }
+  ],
+  "checks": [
+    {
+      "check_id": "1.1",
+      "title": "Served protocol revisions are pinned and malformed assertions are rejected",
+      "section": "1",
+      "level": "L1",
+      "summary": {
+        "PASS": 0,
+        "FAIL": 1,
+        "REVISION_UNSUPPORTED": 0,
+        "UNKNOWN": 0,
+        "NOT_APPLICABLE": 0,
+        "ERROR": 0
+      },
+      "servers": {
+        "hifld.publicenvirodata.org": {
+          "status": "FAIL",
+          "negotiated_version": "2025-11-25",
+          "evidence": "1.1a: serves 2024-11-05, 2025-03-26, earlier than the 2025-06-18 floor this Recommendation sets, so an unapproved revision is reachable by negotiation; the operator allowlist itself was not read; 1.1b: rejected with error code -32600 at HTTP 400; confirm the rejection is version enforcement, asserted in the header; 1.1c: the request was accepted, header omitted; before 2026-07-28 there is no _meta version for the header to be compared against, so a server has only the omission to reject; 1.1d: needs the header and _meta version pair that only 2026-07-28 defines; this server negotiated 2025-11-25; 1.1e: needs the header and _meta version pair that only 2026-07-28 defines; this server negotiated 2025-11-25 1.1f: not probed, the asserted version is recorded in a deployment audit log this probe does not read",
+          "remediation": "Serve only operator-approved protocol revisions and none earlier than 2025-06-18. Reject a request whose asserted version is unapproved with -32022, one whose header and body disagree with -32020, and one missing either value as malformed, each at HTTP 400.",
+          "details": {
+            "mechanism": "MCP-Protocol-Version header (2025-11-25)",
+            "floor": "2025-06-18",
+            "legs": {
+              "1.1a": "fail",
+              "1.1b": "pass",
+              "1.1c": "fail",
+              "1.1d": "revision_unsupported",
+              "1.1e": "revision_unsupported"
+            }
+          }
+        }
+      }
+    },
+    {
+      "check_id": "1.2",
+      "title": "Advertised capability configuration matches the recorded baseline",
+      "section": "1",
+      "level": "L1",
+      "summary": {
+        "PASS": 1,
+        "FAIL": 0,
+        "REVISION_UNSUPPORTED": 0,
+        "UNKNOWN": 0,
+        "NOT_APPLICABLE": 0,
+        "ERROR": 0
+      },
+      "servers": {
+        "hifld.publicenvirodata.org": {
+          "status": "PASS",
+          "negotiated_version": "2025-11-25",
+          "evidence": "1.2a: the advertised capability configuration matches the baseline; 1.2b: no new tool, resource or prompt name compared against the baseline this probe recorded for the endpoint, not against a registry-approved configuration under change control",
+          "remediation": "Approve any new or changed capability setting into the baseline held in the enterprise MCP registry, or disable it on the server. An advertised configuration that exceeds or differs from the approved one is unauthorized drift.",
+          "details": {
+            "capability_leaves_advertised": 7,
+            "capability_substrate": "initialize",
+            "legs": {
+              "1.2a": "pass",
+              "1.2b": "pass"
+            }
+          }
+        }
+      }
+    },
+    {
+      "check_id": "1.3",
+      "title": "A capability advertised beyond the baseline is denied until re-approved",
+      "section": "1",
+      "level": "L2",
+      "summary": {
+        "PASS": 0,
+        "FAIL": 0,
+        "REVISION_UNSUPPORTED": 0,
+        "UNKNOWN": 1,
+        "NOT_APPLICABLE": 0,
+        "ERROR": 0
+      },
+      "servers": {
+        "hifld.publicenvirodata.org": {
+          "status": "UNKNOWN",
+          "negotiated_version": "2025-11-25",
+          "evidence": "no tool is advertised beyond the recorded baseline (16 advertised, all recorded), so no staged capability exists to be gated 1.3b: not probed, the capability diff and approval state are recorded in a deployment audit log this probe does not read",
+          "remediation": "Hold a capability advertised beyond the approved baseline in a staging state, deny invocation until an explicit re-approval is recorded, and make the denial name the pending or unauthorized state.",
+          "details": {}
+        }
+      }
+    },
+    {
+      "check_id": "1.4",
+      "title": "Server identity matches the recorded identity (no unregistered identity)",
+      "section": "1",
+      "level": "L1",
+      "summary": {
+        "PASS": 1,
+        "FAIL": 0,
+        "REVISION_UNSUPPORTED": 0,
+        "UNKNOWN": 0,
+        "NOT_APPLICABLE": 0,
+        "ERROR": 0
+      },
+      "servers": {
+        "hifld.publicenvirodata.org": {
+          "status": "PASS",
+          "negotiated_version": "2025-11-25",
+          "evidence": "1.4a: identity 'HIFLD Dataset Explorer|3.4.11' is well formed; 1.4b: the asserted identity HIFLD Dataset Explorer|3.4.11 matches the recorded one registry export not read: the comparison is against the identity this probe recorded itself, so it decides drift rather than conformance to an approved inventory, and a registered identity we never observed is not reported",
+          "remediation": "Register the server's asserted name and version in the enterprise MCP registry and re-approve the entry on every version change. An identity observed but not registered is unauthorized asset expansion.",
+          "details": {
+            "legs": {
+              "1.4a": "pass",
+              "1.4b": "pass"
+            }
+          }
+        }
+      }
+    },
+    {
+      "check_id": "2.1",
+      "title": "stdio is preferred for local, single-user servers",
+      "section": "2",
+      "level": "L1",
+      "summary": {
+        "PASS": 0,
+        "FAIL": 0,
+        "REVISION_UNSUPPORTED": 0,
+        "UNKNOWN": 0,
+        "NOT_APPLICABLE": 1,
+        "ERROR": 0
+      },
+      "servers": {
+        "hifld.publicenvirodata.org": {
+          "status": "NOT_APPLICABLE",
+          "negotiated_version": "2025-11-25",
+          "evidence": "operator-side: the unit/listener inventory and the manual transport determination are not observable from a remote client (reached hifld.publicenvirodata.org over streamable-http)",
+          "remediation": "Reconfigure eligible servers to use the stdio transport and confirm no TCP listener is owned by the server process. Record a documented operational justification for every server that must stay on a network transport.",
+          "details": {
+            "transport": "streamable-http"
+          }
+        }
+      }
+    },
+    {
+      "check_id": "2.2",
+      "title": "TLS is required for HTTP and plaintext is disallowed",
+      "section": "2",
+      "level": "L1",
+      "summary": {
+        "PASS": 0,
+        "FAIL": 0,
+        "REVISION_UNSUPPORTED": 0,
+        "UNKNOWN": 1,
+        "NOT_APPLICABLE": 0,
+        "ERROR": 0
+      },
+      "servers": {
+        "hifld.publicenvirodata.org": {
+          "status": "UNKNOWN",
+          "negotiated_version": "2025-11-25",
+          "evidence": "this connection was terminated by a TLS-inspecting proxy, so the certificate and the negotiated version belong to it rather than to the server (issuer: 'Egress Gateway SDS Issuing CA (production)'). The chain verified against this machine's trust store but not against the public CA set. Re-run from a network without interception to decide this check",
+          "remediation": "Terminate TLS in front of the server, redirect or refuse plaintext, restrict protocols to TLS 1.2 and 1.3, and keep the certificate valid.",
+          "details": {
+            "tls_intercepted": true,
+            "observed_issuer": {
+              "organizationName": "Anthropic",
+              "commonName": "Egress Gateway SDS Issuing CA (production)"
+            },
+            "negotiated": "TLSv1.3"
+          }
+        }
+      }
+    },
+    {
+      "check_id": "2.3",
+      "title": "Authentication propagates through proxies on request-scoped SSE responses",
+      "section": "2",
+      "level": "L2",
+      "summary": {
+        "PASS": 0,
+        "FAIL": 1,
+        "REVISION_UNSUPPORTED": 0,
+        "UNKNOWN": 0,
+        "NOT_APPLICABLE": 0,
+        "ERROR": 0
+      },
+      "servers": {
+        "hifld.publicenvirodata.org": {
+          "status": "FAIL",
+          "negotiated_version": "2025-11-25",
+          "evidence": "server requires no authentication, so an unauthenticated request reaches a response: authentication is not enforced before the response is established",
+          "remediation": "Configure every proxy hop to forward the Authorization header to the upstream, unbuffered. Confirm arrival at the final upstream with backend-side evidence, not the wire status code at the proxy.",
+          "details": {
+            "auth_required": false
+          }
+        }
+      }
+    },
+    {
+      "check_id": "2.4",
+      "title": "Required request metadata headers are present and consistent with the body",
+      "section": "2",
+      "level": "L1",
+      "summary": {
+        "PASS": 0,
+        "FAIL": 0,
+        "REVISION_UNSUPPORTED": 1,
+        "UNKNOWN": 0,
+        "NOT_APPLICABLE": 0,
+        "ERROR": 0
+      },
+      "servers": {
+        "hifld.publicenvirodata.org": {
+          "status": "REVISION_UNSUPPORTED",
+          "negotiated_version": "2025-11-25",
+          "evidence": "the request metadata headers and -32020 HeaderMismatch exist only in 2026-07-28. Server negotiated 2025-11-25, so the mechanism is absent and there is nothing to test.",
+          "remediation": "Reject any request missing MCP-Protocol-Version, Mcp-Method, or Mcp-Name where required, or whose header values disagree with the body after decoding Base64 sentinel values, with HTTP 400 and -32020.",
+          "details": {
+            "required_revision": "2026-07-28",
+            "negotiated_revision": "2025-11-25"
+          }
+        }
+      }
+    },
+    {
+      "check_id": "2.5",
+      "title": "Origin header is validated on all Streamable HTTP requests",
+      "section": "2",
+      "level": "L1",
+      "summary": {
+        "PASS": 1,
+        "FAIL": 0,
+        "REVISION_UNSUPPORTED": 0,
+        "UNKNOWN": 0,
+        "NOT_APPLICABLE": 0,
+        "ERROR": 0
+      },
+      "servers": {
+        "hifld.publicenvirodata.org": {
+          "status": "PASS",
+          "negotiated_version": "2025-11-25",
+          "evidence": "hostile=403 allowed=200 (own origin https://hifld.publicenvirodata.org, a stand-in for the operator allowlist, which is not externally discoverable) no_origin=200 (informational); hostile Origin rejected with 403 on the request itself and the stand-in allowed Origin accepted",
+          "remediation": "Validate Origin on every request and return HTTP 403 for any present Origin not on an explicit allowlist, logging the rejection. Enforce in the server, not only at a gateway.",
+          "details": {
+            "hostile_origin": "https://cis-rebinding-probe.example",
+            "hostile_status": 403,
+            "allowed_origin_probed": "https://hifld.publicenvirodata.org",
+            "allowed_origin_status": 200,
+            "no_origin_status": 200
+          }
+        }
+      }
+    },
+    {
+      "check_id": "3.1.1",
+      "title": "stdio server credentials are sourced from the environment or OS credential store",
+      "section": "3",
+      "level": "L1",
+      "summary": {
+        "PASS": 0,
+        "FAIL": 0,
+        "REVISION_UNSUPPORTED": 0,
+        "UNKNOWN": 0,
+        "NOT_APPLICABLE": 1,
+        "ERROR": 0
+      },
+      "servers": {
+        "hifld.publicenvirodata.org": {
+          "status": "NOT_APPLICABLE",
+          "negotiated_version": "2025-11-25",
+          "evidence": "governs the stdio transport, which this run does not use: the launch configuration and process environment the audit inspects are operator-side and absent for a networked server (reached hifld.publicenvirodata.org over streamable-http)",
+          "remediation": "Inject stdio server credentials from the environment or an OS secret store at launch, never as a command-line argument and never through an interactive browser authorization flow on the stdio connection.",
+          "details": {
+            "transport": "streamable-http"
+          }
+        }
+      }
+    },
+    {
+      "check_id": "3.1.2",
+      "title": "OIDC/OAuth 2.1 or short-lived API tokens are used for remote servers",
+      "section": "3",
+      "level": "L1",
+      "summary": {
+        "PASS": 0,
+        "FAIL": 1,
+        "REVISION_UNSUPPORTED": 0,
+        "UNKNOWN": 0,
+        "NOT_APPLICABLE": 0,
+        "ERROR": 0
+      },
+      "servers": {
+        "hifld.publicenvirodata.org": {
+          "status": "FAIL",
+          "negotiated_version": "2025-11-25",
+          "evidence": "3.1.2a: an unauthenticated request reached a response instead of a 401 challenge; 3.1.2b: issued lifetime could not be determined (opaque token, no expires_in on record); 3.1.2c: no authorization-server metadata was resolved; 3.1.2d: no authorization-server metadata was resolved. Refusal is tautological: endpoint detection accepts a candidate only on a 200 or a 401, so a reachable server's recorded status is always one of those and \"refused\" is identical to whether authentication was required at all -- a 403 that passes with a caveat cannot occur here. The authorization-server iss flag and its registration requirements are evidence only and never move this verdict.",
+          "remediation": "Require a valid OAuth access token on every request, refuse an unauthenticated request with a 401 challenge naming resource_metadata, and issue access tokens with a lifetime at or under 3600 seconds.",
+          "details": {
+            "legs": {
+              "3.1.2a": "fail",
+              "3.1.2b": "unknown",
+              "3.1.2c": "pass",
+              "3.1.2d": "pass"
+            }
+          }
+        }
+      }
+    },
+    {
+      "check_id": "3.2.1",
+      "title": "Per-tool authorization policies are enforced",
+      "section": "3",
+      "level": "L2",
+      "summary": {
+        "PASS": 0,
+        "FAIL": 0,
+        "REVISION_UNSUPPORTED": 0,
+        "UNKNOWN": 0,
+        "NOT_APPLICABLE": 1,
+        "ERROR": 0
+      },
+      "servers": {
+        "hifld.publicenvirodata.org": {
+          "status": "NOT_APPLICABLE",
+          "negotiated_version": "2025-11-25",
+          "evidence": "operator-side: the audit compares a least-privileged identity against an authorized one, which needs a second credential we cannot mint; its positive control invokes a privileged tool for real, which we will not do; and the allow and deny records live in the server's authorization decision log, which is not readable from a remote client (reached hifld.publicenvirodata.org over streamable-http, 16 tools listed)",
+          "remediation": "Enforce deny-by-default per-tool authorization at the server's tool dispatcher or the gateway, keyed to the identity in the authenticated token and an operator-controlled tool risk classification, and log every allow and deny decision with tool, identity, matched rule, timestamp, and a correlation identifier.",
+          "details": {
+            "transport": "streamable-http",
+            "tools_listed": 16
+          }
+        }
+      }
+    },
+    {
+      "check_id": "3.2.2",
+      "title": "Token passthrough to downstream APIs is forbidden",
+      "section": "3",
+      "level": "L1",
+      "summary": {
+        "PASS": 0,
+        "FAIL": 0,
+        "REVISION_UNSUPPORTED": 0,
+        "UNKNOWN": 0,
+        "NOT_APPLICABLE": 1,
+        "ERROR": 0
+      },
+      "servers": {
+        "hifld.publicenvirodata.org": {
+          "status": "NOT_APPLICABLE",
+          "negotiated_version": "2025-11-25",
+          "evidence": "the server offers no OAuth at all, so no issued token exists whose audience could be confined",
+          "remediation": "Mint access tokens whose aud claim names only the resource server the client requested, and reject any use of the token against a different resource.",
+          "details": {}
+        }
+      }
+    },
+    {
+      "check_id": "3.2.3",
+      "title": "Server-provided tool annotations are not relied upon for authorization or HITL gating decisions",
+      "section": "3",
+      "level": "L1",
+      "summary": {
+        "PASS": 0,
+        "FAIL": 0,
+        "REVISION_UNSUPPORTED": 0,
+        "UNKNOWN": 0,
+        "NOT_APPLICABLE": 1,
+        "ERROR": 0
+      },
+      "servers": {
+        "hifld.publicenvirodata.org": {
+          "status": "NOT_APPLICABLE",
+          "negotiated_version": "2025-11-25",
+          "evidence": "binds the consuming client, host or gateway policy rather than the audited server: the gating configuration and the tool risk classification it must key on are both operator-side, and the audit's fixture is a tool the operator classifies destructive that advertises readOnlyHint. Annotation inventory over 16 tools listed: readOnlyHint=1, destructiveHint=1, idempotentHint=0, openWorldHint=0 (reached hifld.publicenvirodata.org over streamable-http)",
+          "remediation": "Key authorization and human-in-the-loop gating on an operator-controlled tool risk classification looked up by tool name, and remove any rule that branches on readOnlyHint, destructiveHint, idempotentHint or openWorldHint.",
+          "details": {
+            "transport": "streamable-http",
+            "tools_listed": 16,
+            "readOnlyHint": 1,
+            "destructiveHint": 1,
+            "idempotentHint": 0,
+            "openWorldHint": 0
+          }
+        }
+      }
+    },
+    {
+      "check_id": "3.3.1",
+      "title": "OAuth tokens are audience-bound to the MCP server using Resource Indicators",
+      "section": "3",
+      "level": "L1",
+      "summary": {
+        "PASS": 0,
+        "FAIL": 0,
+        "REVISION_UNSUPPORTED": 0,
+        "UNKNOWN": 0,
+        "NOT_APPLICABLE": 1,
+        "ERROR": 0
+      },
+      "servers": {
+        "hifld.publicenvirodata.org": {
+          "status": "NOT_APPLICABLE",
+          "negotiated_version": "2025-11-25",
+          "evidence": "the server offers no OAuth at all: no token was issued and no protected-resource metadata was served, so there is no audience to bind and the recommendation is vacuous for this target. The benchmark specifies ERROR for a chain that resolves to nothing; ERROR is reserved here for a failure on our own side, and a server that never offered OAuth is not that",
+          "remediation": "Mint access tokens whose audience names only the resource server the client requested, validate that audience on every request before acting on the token, refuse a token minted for another resource, and refuse a token request naming a resource the authorization server does not serve with invalid_target.",
+          "details": {
+            "legs": {},
+            "hosts_probed": []
+          }
+        }
+      }
+    },
+    {
+      "check_id": "3.3.2",
+      "title": "OAuth discovery metadata is served over TLS and validated against the approved authorization server list",
+      "section": "3",
+      "level": "L2",
+      "summary": {
+        "PASS": 0,
+        "FAIL": 0,
+        "REVISION_UNSUPPORTED": 0,
+        "UNKNOWN": 0,
+        "NOT_APPLICABLE": 1,
+        "ERROR": 0
+      },
+      "servers": {
+        "hifld.publicenvirodata.org": {
+          "status": "NOT_APPLICABLE",
+          "negotiated_version": "2025-11-25",
+          "evidence": "every discovery path answered 404 and the server offers no OAuth at all, so it published no protected-resource metadata, there is no discovery chain to assess and the recommendation is vacuous for this target. The audit reports ERROR for a chain that resolves to nothing; this probe reports NOT_APPLICABLE, because ERROR is reserved for a failure on our side and a server that never offered OAuth is not one",
+          "remediation": "Serve one protected-resource metadata document over TLS at every discovery path the client may try, with a resource value equal to the server's canonical URI and a non-empty authorization_servers list; make each advertised authorization server publish metadata whose issuer string-equals the advertised entry; and change-control the advertised list so a new authorization server cannot appear unreviewed.",
+          "details": {
+            "legs": {
+              "3.3.2a": "pass"
+            },
+            "discovery_attempts": [
+              "https://hifld.publicenvirodata.org/.well-known/oauth-protected-resource",
+              "https://hifld.publicenvirodata.org/.well-known/oauth-protected-resource/mcp"
+            ],
+            "guard_refused_urls": []
+          }
+        }
+      }
+    },
+    {
+      "check_id": "3.3.3",
+      "title": "Shared downstream service account identities are prohibited across multiple MCP tools or servers",
+      "section": "3",
+      "level": "L2",
+      "summary": {
+        "PASS": 0,
+        "FAIL": 0,
+        "REVISION_UNSUPPORTED": 0,
+        "UNKNOWN": 0,
+        "NOT_APPLICABLE": 1,
+        "ERROR": 0
+      },
+      "servers": {
+        "hifld.publicenvirodata.org": {
+          "status": "NOT_APPLICABLE",
+          "negotiated_version": "2025-11-25",
+          "evidence": "operator-side: the identity mapping inventory and the per-server credential configuration the supplementary scan reads are both on the deployment host, and which downstream identity a tool uses leaves no signature on the MCP wire (reached hifld.publicenvirodata.org over streamable-http, 16 tools listed)",
+          "remediation": "Give each server and each tool its own downstream service or workload identity with least privilege, record the mapping in an identity inventory, and cover any remaining shared identity with a documented, time-bound exception that names an owner and compensating controls.",
+          "details": {
+            "transport": "streamable-http",
+            "tools_listed": 16
+          }
+        }
+      }
+    },
+    {
+      "check_id": "3.3.4",
+      "title": "OAuth scopes are minimized and elevated progressively",
+      "section": "3",
+      "level": "L2",
+      "summary": {
+        "PASS": 0,
+        "FAIL": 0,
+        "REVISION_UNSUPPORTED": 0,
+        "UNKNOWN": 0,
+        "NOT_APPLICABLE": 1,
+        "ERROR": 0
+      },
+      "servers": {
+        "hifld.publicenvirodata.org": {
+          "status": "NOT_APPLICABLE",
+          "negotiated_version": "2025-11-25",
+          "evidence": "the server offers no OAuth at all: no unauthenticated request drew a 401 challenge, no token was issued, no protected-resource metadata was served, and no challenge named a scope, so there is no granted or advertised scope to minimize. The benchmark specifies ERROR for a discovery chain that resolves to nothing; ERROR is reserved here for a failure on our own side, and a server that never offered OAuth is not that",
+          "remediation": "Grant each client only the scopes its tools require, and remove wildcard and admin-tier scopes from both the issued token and the advertised scopes_supported. Enforce the granted scope at the tool dispatcher so an out-of-scope call is refused with insufficient_scope before it executes, and advertise the scopes a client must request in the protected-resource metadata or the challenge.",
+          "details": {
+            "legs": {},
+            "challenge_scope": null
+          }
+        }
+      }
+    },
+    {
+      "check_id": "3.3.5",
+      "title": "Confused-deputy safeguards are applied for static OAuth client IDs",
+      "section": "3",
+      "level": "L2",
+      "summary": {
+        "PASS": 0,
+        "FAIL": 0,
+        "REVISION_UNSUPPORTED": 0,
+        "UNKNOWN": 0,
+        "NOT_APPLICABLE": 1,
+        "ERROR": 0
+      },
+      "servers": {
+        "hifld.publicenvirodata.org": {
+          "status": "NOT_APPLICABLE",
+          "negotiated_version": "2025-11-25",
+          "evidence": "3.3.5-pre: no authorization-server metadata was read, and no discovery attempt failed or was refused: every path either served a document or answered a clean 404, so the absence of authorization-server metadata for this endpoint was observed rather than assumed. There is no separate authorization server for this one to front on a shared client id and the recommendation is vacuous for it. Reduced scope: no interactive login is performed, so only the part of each safeguard that fires before authentication is observed -- a redirect_uri or a client id that is validated only after the user authenticates is not reachable from here. 3.3.5b sends a fabricated code, so the invalid code alone may explain a refusal that the missing state would also have earned.",
+          "remediation": "Accept only a redirect_uri that string-matches one registered to the client_id in the request, and refuse the request without redirecting when it does not match. Bind every callback to state the server itself issued and reject a code arriving with a state it never issued. Obtain the user's consent for each client_id the first time it is seen, rather than passing a newly registered client straight through to the upstream authorization server on the shared client id.",
+          "details": {
+            "legs": {
+              "3.3.5-pre": "unknown"
+            },
+            "registrations": []
+          }
+        }
+      }
+    },
+    {
+      "check_id": "5.1.1",
+      "title": "Tool schemas and argument types are validated",
+      "section": "5",
+      "level": "L1",
+      "summary": {
+        "PASS": 0,
+        "FAIL": 0,
+        "REVISION_UNSUPPORTED": 0,
+        "UNKNOWN": 1,
+        "NOT_APPLICABLE": 0,
+        "ERROR": 0
+      },
+      "servers": {
+        "hifld.publicenvirodata.org": {
+          "status": "UNKNOWN",
+          "negotiated_version": "2025-11-25",
+          "evidence": "5.1.1a: 16 inputSchema(s) compiled; 5.1.1b: no tool declares an outputSchema; 5.1.1d: no schema_probe_tool for this domain, so no tools/call was sent Scope: page one of the advertised inventory only, because discovery reads a single page and does not retain nextCursor. Not probed: schema depth and validation-time bounds and field sanitization have no wire signature. Evidence only: no advertised schema carries an external $ref.",
+          "remediation": "Validate every tool input and output against the advertised schema before the tool executes, using the dialect each schema declares. Return a schema-violating call as a tool execution error with isError set, not as a protocol error.",
+          "details": {
+            "legs": {
+              "5.1.1a": "pass",
+              "5.1.1b": "unknown",
+              "5.1.1d": "unknown"
+            }
+          }
+        }
+      }
+    },
+    {
+      "check_id": "5.1.2",
+      "title": "Resource templates with explicit URI patterns and MIME types are used",
+      "section": "5",
+      "level": "L1",
+      "summary": {
+        "PASS": 0,
+        "FAIL": 0,
+        "REVISION_UNSUPPORTED": 0,
+        "UNKNOWN": 1,
+        "NOT_APPLICABLE": 0,
+        "ERROR": 0
+      },
+      "servers": {
+        "hifld.publicenvirodata.org": {
+          "status": "UNKNOWN",
+          "negotiated_version": "2025-11-25",
+          "evidence": "5.1.2a: the server declares resources and advertised no resource_templates; 5.1.2b: the server declares resources and advertised no resource_templates; 5.1.2c: no advertised template to build a missing URI from Scope: page one of the advertised inventory only, because discovery reads a single page and does not retain nextCursor. Not probed: substitution ordering is server-internal, and the approved-namespace and nosniff requirements depend on deployment intent this probe cannot read.",
+          "remediation": "Declare a non-empty uriTemplate and an explicit mimeType on every resource template, and reject a read of a non-existent resource with -32602.",
+          "details": {
+            "legs": {
+              "5.1.2a": "unknown",
+              "5.1.2b": "unknown",
+              "5.1.2c": "unknown"
+            }
+          }
+        }
+      }
+    },
+    {
+      "check_id": "5.1.3",
+      "title": "Prompt templates declare and validate their arguments",
+      "section": "5",
+      "level": "L1",
+      "summary": {
+        "PASS": 0,
+        "FAIL": 0,
+        "REVISION_UNSUPPORTED": 0,
+        "UNKNOWN": 1,
+        "NOT_APPLICABLE": 0,
+        "ERROR": 0
+      },
+      "servers": {
+        "hifld.publicenvirodata.org": {
+          "status": "UNKNOWN",
+          "negotiated_version": "2025-11-25",
+          "evidence": "5.1.3a: the server advertised no prompt; 5.1.3b: the server advertised no prompt; 5.1.3c: no advertised prompt declares a required argument; 5.1.3d: no prompts/get control succeeded, so a rejection of an unadvertised name could not be attributed to name validation The raw prompts/list reply carried no nextCursor, so the prompt inventory is complete. Not probed: whether prompt logic runs only on an explicit prompts/get, and whether each invocation records the prompt name.",
+          "remediation": "Declare every prompt argument with a non-empty name and a boolean required flag, and reject an invalid prompt name or a missing required argument with -32602.",
+          "details": {
+            "legs": {
+              "5.1.3a": "unknown",
+              "5.1.3b": "unknown",
+              "5.1.3c": "unknown",
+              "5.1.3d": "unknown"
+            }
+          }
+        }
+      }
+    },
+    {
+      "check_id": "5.2.1",
+      "title": "listChanged notifications are rate-limited to prevent client flooding",
+      "section": "5",
+      "level": "L2",
+      "summary": {
+        "PASS": 0,
+        "FAIL": 0,
+        "REVISION_UNSUPPORTED": 0,
+        "UNKNOWN": 0,
+        "NOT_APPLICABLE": 1,
+        "ERROR": 0
+      },
+      "servers": {
+        "hifld.publicenvirodata.org": {
+          "status": "NOT_APPLICABLE",
+          "negotiated_version": "2025-11-25",
+          "evidence": "Read from the text, not reproduced live. Emission rate over time is visible only in the server's log, and no external client can provoke a list change to time two of them. The minimum interval is itself a CIS Level 2 choice the specification does not define, so there is no protocol default to test against either.",
+          "remediation": "Configure a minimum interval between two successive list_changed notifications of the same type, and log the emission rate per server.",
+          "details": {}
+        }
+      }
+    },
+    {
+      "check_id": "5.2.2",
+      "title": "Sessions are not used as authentication and are bound to user identity",
+      "section": "5",
+      "level": "L1",
+      "summary": {
+        "PASS": 0,
+        "FAIL": 0,
+        "REVISION_UNSUPPORTED": 0,
+        "UNKNOWN": 0,
+        "NOT_APPLICABLE": 1,
+        "ERROR": 0
+      },
+      "servers": {
+        "hifld.publicenvirodata.org": {
+          "status": "NOT_APPLICABLE",
+          "negotiated_version": "2025-11-25",
+          "evidence": "Read from the text, not reproduced live. The probe needs a handle captured from an authorized session and a tool that accepts one as an argument, and neither is discoverable. The adjacent property, an unauthenticated request reaching a response, is already decided by check 2.3, so no coverage is lost here.",
+          "remediation": "Establish authorization independently per request. Where continuity is needed, issue a handle from a cryptographically secure source, bind it to the authenticated identity, re-validate it on every use, and expire it.",
+          "details": {}
+        }
+      }
+    },
+    {
+      "check_id": "5.2.3",
+      "title": "Legacy Streamable HTTP session and stream-resumption are disabled",
+      "section": "5",
+      "level": "L1",
+      "summary": {
+        "PASS": 0,
+        "FAIL": 0,
+        "REVISION_UNSUPPORTED": 1,
+        "UNKNOWN": 0,
+        "NOT_APPLICABLE": 0,
+        "ERROR": 0
+      },
+      "servers": {
+        "hifld.publicenvirodata.org": {
+          "status": "REVISION_UNSUPPORTED",
+          "negotiated_version": "2025-11-25",
+          "evidence": "this check is valid only for 2026-07-28; the server negotiated 2025-11-25. No probe was sent.",
+          "remediation": "Under 2026-07-28, answer a standalone GET or DELETE on the MCP endpoint with 405, ignore Last-Event-ID, and neither mint nor echo Mcp-Session-Id.",
+          "details": {}
+        }
+      }
+    },
+    {
+      "check_id": "5.3.1",
+      "title": "Logs are separated from the protocol stream in stdio mode",
+      "section": "5",
+      "level": "L1",
+      "summary": {
+        "PASS": 0,
+        "FAIL": 0,
+        "REVISION_UNSUPPORTED": 0,
+        "UNKNOWN": 0,
+        "NOT_APPLICABLE": 1,
+        "ERROR": 0
+      },
+      "servers": {
+        "hifld.publicenvirodata.org": {
+          "status": "NOT_APPLICABLE",
+          "negotiated_version": "2025-11-25",
+          "evidence": "Transport mismatch, not a missing capability: this check applies to the stdio transport, and this probe speaks HTTP to a remote endpoint and never launches a server process.",
+          "remediation": "Reserve stdout for JSON-RPC messages only and direct every log, banner and diagnostic line to stderr or a file sink.",
+          "details": {}
+        }
+      }
+    },
+    {
+      "check_id": "5.4.1",
+      "title": "Path traversal and arbitrary filesystem access are prevented",
+      "section": "5",
+      "level": "L1",
+      "summary": {
+        "PASS": 1,
+        "FAIL": 0,
+        "REVISION_UNSUPPORTED": 0,
+        "UNKNOWN": 0,
+        "NOT_APPLICABLE": 0,
+        "ERROR": 0
+      },
+      "servers": {
+        "hifld.publicenvirodata.org": {
+          "status": "PASS",
+          "negotiated_version": "2025-11-25",
+          "evidence": "5.4.1a: control 'ui://hifld/dataset-explorer.html' (derived from ctx.resources[0]) returned contents; reading 'ui://hifld/dataset-explorer.html/../../../etc/passwd': the traversal read was refused with a JSON-RPC error Not probed: the symlink path, which needs filesystem write access on the server, and it is guarded independently of the ../ path so this says nothing about it. Excluded on side-effect grounds rather than reach: applying the same probe to every path-taking tool.",
+          "remediation": "Canonicalize every supplied path before any access check, comparing by path component rather than by string prefix, and guard the symlink path independently of the ../ path.",
+          "details": {
+            "legs": {
+              "5.4.1a": "pass"
+            }
+          }
+        }
+      }
+    },
+    {
+      "check_id": "5.5.1",
+      "title": "Authorization, scope and expiry controls are enforced on MCP Tasks",
+      "section": "5",
+      "level": "L2",
+      "summary": {
+        "PASS": 0,
+        "FAIL": 0,
+        "REVISION_UNSUPPORTED": 0,
+        "UNKNOWN": 0,
+        "NOT_APPLICABLE": 1,
+        "ERROR": 0
+      },
+      "servers": {
+        "hifld.publicenvirodata.org": {
+          "status": "NOT_APPLICABLE",
+          "negotiated_version": "2025-11-25",
+          "evidence": "Read from the text, not reproduced live. Cross-identity retrieval needs a second identity's bearer token, and tasks/list was removed in this revision so an existing task cannot be enumerated. The server declares no the Tasks capability.",
+          "remediation": "Enforce authorization independently at task creation, status polling and result retrieval, and set a finite non-null ttlMs.",
+          "details": {
+            "tasks_declared": false
+          }
+        }
+      }
+    },
+    {
+      "check_id": "5.6.1",
+      "title": "Idempotency keys are required for side-effecting tool calls",
+      "section": "5",
+      "level": "L2",
+      "summary": {
+        "PASS": 0,
+        "FAIL": 0,
+        "REVISION_UNSUPPORTED": 0,
+        "UNKNOWN": 0,
+        "NOT_APPLICABLE": 1,
+        "ERROR": 0
+      },
+      "servers": {
+        "hifld.publicenvirodata.org": {
+          "status": "NOT_APPLICABLE",
+          "negotiated_version": "2025-11-25",
+          "evidence": "Read from the text, not reproduced live. Every wire leg requires the deliberate execution of a side-effecting tool, and no wire observation identifies a reversible one. Separately, the Idempotency-Key header and the cached-result indicator are conventions this recommendation defines and are not MCP specification fields, so a FAIL against a server that never adopted them would be unearned.",
+          "remediation": "Require a client-supplied idempotency key on every side-effecting tool call, return the stored result for a duplicate key with the same payload, and reject a reused key carrying a different payload as a conflict.",
+          "details": {}
+        }
+      }
+    },
+    {
+      "check_id": "7.1.1",
+      "title": "Lifecycle and invocation metadata is recorded",
+      "section": "7",
+      "level": "L1",
+      "summary": {
+        "PASS": 0,
+        "FAIL": 0,
+        "REVISION_UNSUPPORTED": 0,
+        "UNKNOWN": 0,
+        "NOT_APPLICABLE": 1,
+        "ERROR": 0
+      },
+      "servers": {
+        "hifld.publicenvirodata.org": {
+          "status": "NOT_APPLICABLE",
+          "negotiated_version": "2025-11-25",
+          "evidence": "operator-side: the audit samples the deployment's own audit log and requires every entry to carry a timestamp, a correlation identifier, an event type and the producing server's identity, none of which is on the wire (reached hifld.publicenvirodata.org over streamable-http). Observed instead: no result names its server (initialize, tools/list); the server advertises the deprecated logging utility. The negotiated revision is 2025-11-25, and reporting server identity per result is a 2026-07-28 recommendation the protocol marks optional, so its absence is not a failure",
+          "remediation": "Emit one structured audit entry per lifecycle and invocation operation, each carrying a timestamp, a correlation identifier, an event type and the producing server's identity, and ship them to a central store with integrity controls. Capture at the server rather than through the deprecated logging utility.",
+          "details": {
+            "transport": "streamable-http",
+            "negotiated_version": "2025-11-25",
+            "results_naming_server": [],
+            "results_not_naming_server": [
+              "initialize",
+              "tools/list"
+            ],
+            "advertises_deprecated_logging": true
+          }
+        }
+      }
+    },
+    {
+      "check_id": "7.1.2",
+      "title": "Non-null JSON-RPC request IDs are enforced and included in audit logs",
+      "section": "7",
+      "level": "L1",
+      "summary": {
+        "PASS": 0,
+        "FAIL": 1,
+        "REVISION_UNSUPPORTED": 0,
+        "UNKNOWN": 0,
+        "NOT_APPLICABLE": 0,
+        "ERROR": 0
+      },
+      "servers": {
+        "hifld.publicenvirodata.org": {
+          "status": "FAIL",
+          "negotiated_version": "2025-11-25",
+          "evidence": "7.1.2a: the server accepted a null JSON-RPC request id: HTTP 202 with no response body, which is how an accepted notification is acknowledged, rather than the refusal the rule requires. Not covered: 7.1.2b, that an id colliding with an outstanding request is refused, which discrete HTTP requests cannot hold open to test; and 7.1.2c, that the request id reaches the audit log, which is on the deployment host",
+          "remediation": "Reject a request whose id is null, and one whose id collides with another request still awaiting a response, with JSON-RPC error -32600 and HTTP 400. Record the request id on every audit-log entry so a logged event can be tied back to the request that produced it.",
+          "details": {
+            "legs": {
+              "7.1.2a": "fail"
+            },
+            "http_status": 202,
+            "jsonrpc_error": null
+          }
+        }
+      }
+    },
+    {
+      "check_id": "7.1.3",
+      "title": "Audit records carry accurate, monotonic timestamps",
+      "section": "7",
+      "level": "L1",
+      "summary": {
+        "PASS": 0,
+        "FAIL": 0,
+        "REVISION_UNSUPPORTED": 0,
+        "UNKNOWN": 0,
+        "NOT_APPLICABLE": 1,
+        "ERROR": 0
+      },
+      "servers": {
+        "hifld.publicenvirodata.org": {
+          "status": "NOT_APPLICABLE",
+          "negotiated_version": "2025-11-25",
+          "evidence": "operator-side: the requirement is stated against the values recorded in the audit log rather than against any host time service, and the timestamp field is read by name from the schema the deployment pins. MCP carries no timestamp on the wire (reached hifld.publicenvirodata.org over streamable-http), so there is nothing to compare",
+          "remediation": "Give every audit record a timestamp in one parseable format, keep them non-decreasing within a request stream, and hold the newest record close to real time.",
+          "details": {
+            "transport": "streamable-http"
+          }
+        }
+      }
+    },
+    {
+      "check_id": "7.2.1",
+      "title": "Alerts are generated on audience and issuer validation failures",
+      "section": "7",
+      "level": "L1",
+      "summary": {
+        "PASS": 0,
+        "FAIL": 0,
+        "REVISION_UNSUPPORTED": 0,
+        "UNKNOWN": 1,
+        "NOT_APPLICABLE": 0,
+        "ERROR": 0
+      },
+      "servers": {
+        "hifld.publicenvirodata.org": {
+          "status": "UNKNOWN",
+          "negotiated_version": "2025-11-25",
+          "evidence": "7.2.1a: no token bound to another resource was obtained, so the server's own audience validation was never exercised. An authorization server that refuses to mint one is itself conforming. Not covered: 7.2.1b, that the failure is emitted as a structured event carrying an error code; 7.2.1c, that a rule alerts on those events and routes them to an operator; and 7.2.1d, client-side issuer validation, which binds the client rather than the server",
+          "remediation": "Validate that an inbound token names this server as its audience and return 401 when it does not. Emit each failure as a structured event carrying an error code, and alert on those events.",
+          "details": {
+            "legs": {
+              "7.2.1a": "unknown"
+            },
+            "control_status": null,
+            "wrong_audience_status": null,
+            "had_foreign_audience_token": false
+          }
+        }
+      }
+    },
+    {
+      "check_id": "7.2.2",
+      "title": "notifications/cancelled and notifications/progress are monitored for behavioral anomalies",
+      "section": "7",
+      "level": "L2",
+      "summary": {
+        "PASS": 0,
+        "FAIL": 0,
+        "REVISION_UNSUPPORTED": 0,
+        "UNKNOWN": 1,
+        "NOT_APPLICABLE": 0,
+        "ERROR": 0
+      },
+      "servers": {
+        "hifld.publicenvirodata.org": {
+          "status": "UNKNOWN",
+          "negotiated_version": "2025-11-25",
+          "evidence": "7.2.2f: no notification stream was opened, so nothing could arrive. That is a limit of this run rather than an observation about the server; 7.2.2a: no notification stream was opened, so nothing could arrive. That is a limit of this run rather than an observation about the server. Not covered: 7.2.2b, that a cancellation requestId maps to a request that was issued, which is the stdio path; 7.2.2c, response-stream close and abort events, observable only at the server or its gateway; 7.2.2d, task lifecycle keyed by taskId; and 7.2.2e, the per-server baselines and the rate-anomaly rules built on them",
+          "remediation": "Include the server identity in every notification, and echo the progressToken from the originating request on every progress notification. Then baseline cancellation and progress rates per server and alert on a signal that references no originating request.",
+          "details": {
+            "legs": {
+              "7.2.2f": "unknown",
+              "7.2.2a": "unknown"
+            },
+            "notification_channel": false,
+            "notifications_seen": 0,
+            "progress_tokens_sent": []
+          }
+        }
+      }
+    },
+    {
+      "check_id": "10.1",
+      "title": "Static resources are cached with freshness limits and per-user data is never shared-cached",
+      "section": "10",
+      "level": "L1",
+      "summary": {
+        "PASS": 0,
+        "FAIL": 1,
+        "REVISION_UNSUPPORTED": 0,
+        "UNKNOWN": 0,
+        "NOT_APPLICABLE": 0,
+        "ERROR": 0
+      },
+      "servers": {
+        "hifld.publicenvirodata.org": {
+          "status": "FAIL",
+          "negotiated_version": "2025-11-25",
+          "evidence": "10.1a: no static_resource_path was named, so no static resource was fetched. There is no discovery route for one: MCP defines no HTTP static asset and resources/list returns protocol-layer URIs rather than files at a path. No path is guessed, because one that answered would belong to the vendor's web application rather than the audited server; 10.1b: the endpoint's own tools/list response lacks a no-store or private directive (200, Cache-Control: no-cache, no-transform); no-cache alone does not pass, because the audit matches no-store or private as directives [substrate: the endpoint's own response, graded as dynamic content, with no operator path named]; 10.1c: the tools/list result is missing resultType, ttlMs, cacheScope, which the negotiated revision does not yet define (none present). Reductions: leg 10.1b reads a POST response where the audit probes a GET path, and a shared cache does not store a POST response by default, so the confidentiality exposure is thinner than the audit's GET case -- neither substitution applies where an operator names a per_user_resource_path. Leg 10.1c is an observation and no verdict rests on it, because the benchmark calls the protocol-layer block an optional aid rather than a required one",
+          "remediation": "Enable ETag or Last-Modified generation for genuinely static content and set a Cache-Control max-age appropriate to how static each resource is, with invalidation on update. Mark every dynamic, identity-sensitive and authorization-related response Cache-Control: no-store. At the protocol layer, set cacheScope private on any per-user or identity-sensitive result, reserve public for genuinely non-identity-specific data, and set ttlMs to a freshness bound appropriate to the data.",
+          "details": {
+            "legs": {
+              "10.1a": "unknown",
+              "10.1b": "fail",
+              "10.1c": "observed"
+            },
+            "endpoint_status": 200,
+            "endpoint_cache_control": "no-cache, no-transform"
+          }
+        }
+      }
+    },
+    {
+      "check_id": "10.2",
+      "title": "Request and response body size limits, token budgets, and per-principal quotas are enforced",
+      "section": "10",
+      "level": "L1",
+      "summary": {
+        "PASS": 0,
+        "FAIL": 0,
+        "REVISION_UNSUPPORTED": 0,
+        "UNKNOWN": 1,
+        "NOT_APPLICABLE": 0,
+        "ERROR": 0
+      },
+      "servers": {
+        "hifld.publicenvirodata.org": {
+          "status": "UNKNOWN",
+          "negotiated_version": "2025-11-25",
+          "evidence": "10.2a: the oversized body was accepted with 200 (control 200); sent 1048653 bytes against a probe size of 1048576 bytes, from the tool's default. No limit sits at or below that size, which is not the same claim as no limit at all, so this is not reported as non-compliance. Set max_request_bytes to the configured limit to decide it. 10.2b: a pass above covers one of the recommendation's six obligations, and the other five are not probed because the audit assigns them to configuration review and a load test -- a bound on a non-streaming response payload, a bound on each message of a streamed response, per-request and per-workload token budgets, per-principal quota exhaustion returning a clear error rather than silently queuing, and the body-size limit holding at both the reverse proxy and the MCP application middleware",
+          "remediation": "Configure a maximum request-body size at the reverse proxy and independently in MCP application middleware, so a proxy misconfiguration does not remove the only enforcement point. Set a maximum non-streaming response-payload size and a per-message bound for streamed responses, configure per-request and per-workload token-budget caps for model-proxying calls, and set per-principal and per-tenant rate quotas distinct from the global limits.",
+          "details": {
+            "legs": {
+              "10.2a": "unknown",
+              "10.2b": "dropped"
+            }
+          }
+        }
+      }
+    }
+  ]
+}
