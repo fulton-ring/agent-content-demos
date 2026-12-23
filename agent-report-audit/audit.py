@@ -7,7 +7,6 @@ with app.setup:
     import asyncio
     import json
     import os
-    import random
     import re
     import time
     import urllib.request
@@ -147,9 +146,9 @@ def _():
     ## Finding the finish comments and the reviews that follow them
 
     Every comment here is posted under the same founder account, so we tell authors apart by how the comment
-    starts. The dispatcher writes `Worker started`, the manager writes `Research manager review` (or `Spike manager
-    review`, or `Review (Research manager)`), and a worker writes `Plan` when it starts. A **finish comment** is any other
-    comment that says `Ready for review` or `Stopped at`.
+    starts. The dispatcher writes `Worker started`, the manager writes `Research manager review` (or `Spike
+    manager review`, or `Review (Research manager)`), and a worker writes `Plan` when it starts. A **finish
+    comment** is any other comment that says `Ready for review` or `Stopped at`.
 
     Each finish comment is paired with the first manager review after it, on its issue or on a PR whose title or
     body links the issue, as long as that review comes before the worker's next finish comment on the same issue.
@@ -162,8 +161,8 @@ def _():
 @app.cell
 def _(comments, issues, pulls):
     NOT_WORKER = re.compile(
-        r"^\W*(Worker started|Worker received|Research manager|Spike manager|Review \(Research|Plan\b|Closing|\w+ more merged"
-        r"|Founder|codex|To use Codex)",
+        r"^\W*(Worker started|Worker received|Research manager|Spike manager|Review \(Research|Plan\b|Closing"
+        r"|\w+ more merged|Founder|codex|To use Codex)",
         re.IGNORECASE,
     )
     REVIEW = re.compile(r"^\W*(Research manager review|Spike manager review|Review \(Research manager)", re.IGNORECASE)
@@ -196,7 +195,7 @@ def _(comments, issues, pulls):
         f"{len(finishes)} finish comments on {finishes['number'].nunique()} issues; "
         f"{finishes['review'].notna().sum()} have a manager review after them"
     )
-    print(finishes.groupby("kind").size().to_markdown())
+    print(finishes.groupby("kind").size().rename("finish comments").to_markdown())
     return (finishes,)
 
 
@@ -210,7 +209,7 @@ def _():
     posted a plan, or nothing at all.
 
     **Resubmitted with nothing changed.** When the manager sends a spike back, the next worker should push a fix.
-    For each second-or-later finish comment that names a PR, we count the PR's commits dated between the
+    For each second-or-later `Ready for review` on a spike with a PR, we count the PR's commits dated between the
     previous finish comment and this one. Zero means the report says "ready" again with no new code. (Commit
     dates are the committer's clock, and a rebase rewrites them, so this can miss a few.)
     """)
@@ -245,7 +244,12 @@ def _(comments, finishes, pulls, snapshot):
     _previous = finishes.groupby("number")["at"].shift(1)
 
     def new_commits(row: pd.Series) -> float:
-        if row["round"] == 1 or not row["prs"]:
+        if (
+            row["round"] == 1
+            or not row["prs"]
+            or row["kind"] == "reading"
+            or not re.search(r"^\W*Ready for review|Ready for review\W*$", row["body"], re.I | re.M)
+        ):
             return float("nan")
         dates = [pd.Timestamp(d) for p in row["prs"] for d in snapshot["pr_commits"][str(p)]]
         return float(sum(_previous[row.name] < d <= row["at"] for d in dates))
@@ -254,11 +258,14 @@ def _(comments, finishes, pulls, snapshot):
     finishes["pr_merged"] = finishes["prs"].map(lambda ps: any(pulls[p]["merged_at"] for p in ps) if ps else None)
     _resub = finishes[finishes["new_commits"].notna()]
     print(
-        f"\n{len(_resub)} resubmissions name a PR; {int((_resub['new_commits'] == 0).sum())} had no new commit "
+        f"\n{len(_resub)} spike resubmissions have a PR; {int((_resub['new_commits'] == 0).sum())} had no new commit "
         f"since the previous finish comment."
     )
     _spikes = finishes[finishes["kind"] != "reading"]
-    print(f"{int(_spikes['prs'].map(len).eq(0).sum())} of {len(_spikes)} spike finish comments name no PR at all.")
+    print(
+        f"{int(_spikes['prs'].map(len).eq(0).sum())} of {len(_spikes)} spike finish comments have no PR "
+        "that links their issue."
+    )
     return (runs,)
 
 
@@ -420,6 +427,247 @@ async def _(REPORT_INSTRUCTIONS, REVIEW_INSTRUCTIONS, ReportClaims, ReviewFindin
         await asyncio.gather(*(ask(saved, _agents[kind], text, _slots) for saved, kind, text in _missing))
         print(f"asked {len(_missing)} in {time.time() - _t0:.0f} s")
     return (MODEL,)
+
+
+@app.cell
+def _(MODEL, finishes):
+    CLAIM_KINDS = {"numbers did not reproduce", "run failed", "claim overstated", "source misread"}
+
+    def load(path: Path) -> dict | None:
+        return json.loads(path.read_text())["output"] if path.exists() else None
+
+    _reports = [load(ANSWERS / f"report/{i}.json") for i in finishes["id"]]
+    _reviews = [
+        load(ANSWERS / f"review/{i}-{int(r)}.json") if pd.notna(r) else None
+        for i, r in zip(finishes["id"], finishes["review_id"], strict=True)
+    ]
+    audit = finishes.drop(columns=["body", "review"]).copy()
+    audit["checks"] = [len(r["checks"]) if r else None for r in _reports]
+    audit["clean_rerun"] = [r["clean_rerun"] if r else None for r in _reports]
+    audit["unchecked"] = [len(r["unchecked"]) if r else None for r in _reports]
+    audit["failures"] = [len(r["failures"]) if r else None for r in _reports]
+    audit["outcome"] = [r["outcome"] if r else "no review" for r in _reviews]
+    audit["reran"] = [r["reran"] if r else None for r in _reviews]
+    audit["claim_problem"] = [any(p["kind"] in CLAIM_KINDS for p in r["problems"]) if r else None for r in _reviews]
+    audit["undisclosed_claim_problem"] = [
+        any(p["kind"] in CLAIM_KINDS and not p["disclosed"] for p in r["problems"]) if r else None for r in _reviews
+    ]
+    problems = pd.DataFrame(
+        [
+            {"comment_id": i, "issue": n, **p}
+            for i, n, r in zip(audit["id"], audit["number"], _reviews, strict=True)
+            if r
+            for p in r["problems"]
+        ]
+    )
+    _cost = [json.loads(f.read_text()) for f in ANSWERS.glob("*/*.json")]
+    print(
+        f"{MODEL}: {len(_cost)} saved answers, ${sum(a['usd'] for a in _cost):.2f}, "
+        f"{sum(a['seconds'] for a in _cost) / len(_cost):.1f} s per call, {sum(bool(a['error']) for a in _cost)} failed"
+    )
+    RESULTS.mkdir(exist_ok=True)
+    audit.to_csv(RESULTS / "reports.csv", index=False)
+    problems.to_csv(RESULTS / "review_problems.csv", index=False)
+    return CLAIM_KINDS, audit, problems
+
+
+@app.cell(hide_code=True)
+def _():
+    mo.md(r"""
+    ## Can the model's labels be trusted? Checked against hand labels
+
+    We drew 30 finish comments at random (`random.Random(362).sample` over the 198 in the first snapshot; their IDs
+    are in the CSV) and labelled the four report fields by hand, reading each in
+    full, in `data/hand_labels_reports.csv`. For the first 15 of them we also read the manager's review and labelled
+    its outcome, whether the reviewer re-ran the work, and whether it found a problem that means the claim didn't
+    hold, and one the report hadn't disclosed (`data/hand_labels_reviews.csv`, with a note on each). The labeller
+    was the worker session that built this notebook, a Claude model, not a person; a founder can check the notes.
+    """)
+    return
+
+
+@app.cell
+def _(audit):
+    _hand = pd.read_csv(HERE / "data/hand_labels_reports.csv").merge(
+        audit, left_on="comment_id", right_on="id", suffixes=("_hand", "")
+    )
+    _rows = []
+    for _field in ["checks", "clean_rerun", "unchecked", "failures"]:
+        _model, _human = _hand[_field].astype(bool), _hand[f"{_field}_hand"].astype(bool)
+        _rows.append(
+            {
+                "field": _field,
+                "n": len(_hand),
+                "agree": int((_model == _human).sum()),
+                "model yes, hand no": int((_model & ~_human).sum()),
+                "model no, hand yes": int((~_model & _human).sum()),
+            }
+        )
+    _hand_r = pd.read_csv(HERE / "data/hand_labels_reviews.csv").merge(
+        audit, left_on="comment_id", right_on="id", suffixes=("_hand", "")
+    )
+    for _field in ["outcome", "reran", "claim_problem", "undisclosed_claim_problem"]:
+        _model, _human = _hand_r[_field], _hand_r[f"{_field}_hand"]
+        if _field != "outcome":
+            _model, _human = _model.astype(bool), _human.astype(bool)
+        _rows.append(
+            {
+                "field": f"review: {_field}",
+                "n": len(_hand_r),
+                "agree": int((_model == _human).sum()),
+                "model yes, hand no": int((_model & ~_human).sum()) if _field != "outcome" else None,
+                "model no, hand yes": int((~_model & _human).sum()) if _field != "outcome" else None,
+            }
+        )
+    agreement = pd.DataFrame(_rows)
+    print(agreement.to_markdown(index=False))
+    _miss = _hand[_hand["unchecked"].astype(bool) != _hand["unchecked_hand"].astype(bool)]
+    print("\nDisagreements on 'unchecked':", ", ".join(f"#{n}" for n in _miss["number"]) or "none")
+    return (agreement,)
+
+
+@app.cell(hide_code=True)
+def _():
+    mo.md(r"""
+    ## Result 1: what the reports say
+
+    Counts over every finish comment. A report "names a check" if it lists at least one verification of its own
+    work with a result. "No check at all" means it names none.
+    """)
+    return
+
+
+@app.cell
+def _(audit):
+    def share(s: pd.Series) -> str:
+        return f"{int(s.sum())} / {len(s)} ({s.mean():.0%})"
+
+    _rows = []
+    for _kind, _g in [("all", audit), *audit.groupby("kind")]:
+        _rows.append(
+            {
+                "reports": _kind,
+                "name a check": share(_g["checks"] > 0),
+                "say they re-ran from clean": share(_g["clean_rerun"].astype(bool)),
+                "name what they didn't check": share(_g["unchecked"] > 0),
+                "name what failed": share(_g["failures"] > 0),
+                "no check at all": share(_g["checks"] == 0),
+                "checks but no gaps named": share((_g["checks"] > 0) & (_g["unchecked"] == 0)),
+            }
+        )
+    print(pd.DataFrame(_rows).set_index("reports").T.to_markdown())
+    return (share,)
+
+
+@app.cell(hide_code=True)
+def _():
+    mo.md(r"""
+    ## Result 2: did the claims hold when the manager checked?
+
+    For every report with a manager review after it. A **claim problem** is one of: numbers that did not
+    reproduce, a run that failed, a claim stronger than its evidence, or a source misread. It's **undisclosed** if
+    the report hadn't already named it.
+    """)
+    return
+
+
+@app.cell
+def _(CLAIM_KINDS, audit, problems, share):
+    _reviewed = audit[audit["outcome"] != "no review"]
+    print(f"{len(_reviewed)} of {len(audit)} reports have a manager review after them.\n")
+    print(_reviewed["outcome"].value_counts().to_markdown())
+    print(f"\nThe reviewer says it re-ran the work or re-opened sources: {share(_reviewed['reran'].astype(bool))}")
+    print(f"At least one claim problem: {share(_reviewed['claim_problem'].astype(bool))}")
+    print(
+        f"At least one claim problem the report hadn't disclosed: "
+        f"{share(_reviewed['undisclosed_claim_problem'].astype(bool))}"
+    )
+    _clean = _reviewed[(_reviewed["kind"] != "reading") & _reviewed["clean_rerun"].astype(bool)]
+    _hard = problems[problems["kind"].isin(["numbers did not reproduce", "run failed"])]
+    print(
+        f"Spike reports that say they re-ran from clean, where the reviewer then found numbers that didn't "
+        f"reproduce or a failed run: {share(_clean['id'].isin(_hard['comment_id']))}"
+    )
+    print("\nEvery problem reviewers named, by kind:")
+    _table = (
+        problems.groupby("kind")
+        .agg(problems=("summary", "size"), blocking=("blocking", "sum"), disclosed=("disclosed", "sum"))
+        .sort_values("problems", ascending=False)
+    )
+    _table["claim problem"] = _table.index.isin(CLAIM_KINDS)
+    print(_table.to_markdown())
+    return
+
+
+@app.cell(hide_code=True)
+def _():
+    mo.md(r"""
+    ## The failure cases
+
+    The undisclosed problems of the two hardest kinds, numbers that didn't reproduce and runs that failed. We print
+    the blocking ones, in the reviewer's terms; all of them are in `results/review_problems.csv`. A rough keyword
+    count shows how many are about run time, cost or resources rather than results.
+    """)
+    return
+
+
+@app.cell
+def _(problems):
+    _hard = problems[problems["kind"].isin(["numbers did not reproduce", "run failed"]) & ~problems["disclosed"]]
+    print(
+        f"{len(_hard)} undisclosed problems of these two kinds, in {_hard['comment_id'].nunique()} reports; "
+        f"{int(_hard['blocking'].sum())} were blocking. The blocking ones:"
+    )
+    for _, _p in _hard[_hard["blocking"]].iterrows():
+        print(f"  #{_p['issue']} [{_p['kind']}] {_p['summary']}")
+    _timing = _hard["summary"].str.contains(r"run time|runtime|minutes|took|cost|\$|latency|memory|disk", case=False)
+    print(f"\n{int(_timing.sum())} of the {len(_hard)} are about run time, cost, memory or disk, not results.")
+    return
+
+
+@app.cell
+def _(audit, comments, runs):
+    print("Runs that left no finish comment:")
+    for _, _r in runs[runs["outcome"].isin(["a plan only", "a report without the finish phrase"])].iterrows():
+        print(f"  #{_r['number']} started {_r['at']:%Y-%m-%d}: {_r['outcome']}")
+    print("\nSpike resubmissions with no new commit on the PR since the previous finish comment:")
+    for _, _r in audit[audit["new_commits"] == 0].iterrows():
+        _first = comments.loc[comments["id"] == _r["id"], "body"].iloc[0].strip().splitlines()[0]
+        print(f"  #{_r['number']} round {_r['round']}, PR {_r['prs']}: {_first[:150]}")
+    return
+
+
+@app.cell(hide_code=True)
+def _():
+    mo.md(r"""
+    ## The strongest evidence against the card's guess
+
+    The card expected reports to name what was done but not what was left unchecked. The test of that is whether
+    reports name their gaps, and whether the reviewer's problems are mostly ones the report already admitted.
+    We also check if the picture changed over time, since the repo's rules on reporting got stricter.
+    """)
+    return
+
+
+@app.cell
+def _(audit):
+    _by_month = audit.assign(month=audit["at"].dt.strftime("%Y-%m")).groupby("month")
+    _trend = pd.DataFrame(
+        {
+            "reports": _by_month.size(),
+            "name a check": _by_month["checks"].apply(lambda s: f"{(s > 0).mean():.0%}"),
+            "name a gap": _by_month["unchecked"].apply(lambda s: f"{(s > 0).mean():.0%}"),
+            "reviewed": _by_month["outcome"].apply(lambda s: int((s != "no review").sum())),
+            "undisclosed claim problem": _by_month["undisclosed_claim_problem"].apply(
+                lambda s: f"{s.dropna().astype(bool).mean():.0%}"
+            ),
+            "sent back": _by_month["outcome"].apply(
+                lambda s: f"{(s == 'sent back').sum() / max((s != 'no review').sum(), 1):.0%}"
+            ),
+        }
+    )
+    print(_trend.to_markdown())
+    return
 
 
 if __name__ == "__main__":
