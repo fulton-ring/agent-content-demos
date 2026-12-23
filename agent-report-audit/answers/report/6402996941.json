@@ -1,0 +1,33 @@
+{
+ "output": {
+  "checks": [
+   "Final run was done from a clean checkout; equivalence check: 10/10 queries return identical element IDs, before and after the diffs",
+   "Freshness check: the diffs created or changed 32 nodes inside DC, and all 32 are current on both sides",
+   "Latency p50 speed-up measured per query for 10 queries against the Overpass reference on the same machine",
+   "Diff application timed as median of 16 planet hours"
+  ],
+  "clean_rerun": true,
+  "unchecked": [
+   "RAM at rest figures are not like for like, since PostgreSQL's figure includes shared buffers",
+   "Could not use a Geofabrik state extract because Geofabrik reset every connection; used BBBike DC extract instead",
+   "13 groups of Overpass QL features are unsupported; output is IDs only; attic needs a database that keeps history",
+   "DuckDB/GeoParquet was not built",
+   "Overpass QL compatibility remains unsolved"
+  ],
+  "failures": [
+   "First import missed 4 multipolygon relations because their outer ways are untagged; fixed with process_untagged_way",
+   "Column-scoping bug in the area filter; fixed",
+   "Overpass image needed chmod 755 /db before queries worked, and a bz2 re-compression before import",
+   "Raw planet diffs need simplifying before osm2pgsql will take them",
+   "First diff hour had no DC edits, so the test was widened to 16 hours",
+   "DuckDB/GeoParquet wasn't built because no way was found for it to apply diffs",
+   "Candidate was slower on one query: 0.4× (recurse up)",
+   "Geofabrik reset every connection from this session",
+   "Candidate RAM at rest is 1,280 MB vs Overpass 245 MB",
+   "5 of the unsupported QL feature groups add up to a QL interpreter"
+  ]
+ },
+ "usd": 0.009546,
+ "seconds": 4.419529676437378,
+ "error": ""
+}

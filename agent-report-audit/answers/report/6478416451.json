@@ -1,0 +1,30 @@
+{
+ "output": {
+  "checks": [
+   "Numbers come from a clean-checkout run following only the README",
+   "Matching the XBRL key to the printed statement pages: 60 XBRL values (1.1%) not printed on the statement pages and left out; 446 of 6,513 printed numbers (6.8%) match no XBRL value",
+   "Ran every pipeline twice (run 1 / run 2) on all 24 filings to check repeatability; Reducto changed 0 of 72 statements between runs",
+   "Rescored the same saved answers after fixing key and scorer errors, same fix applied to every pipeline; nothing re-run"
+  ],
+  "clean_rerun": true,
+  "unchecked": [
+   "Signs aren't scored",
+   "\"Wrong\" is a floor: a fully wrong row under a different label counts as missing; at most about 0.7% could be hidden this way",
+   "Only born-digital HTML-to-PDF statements were tested, with no scans",
+   "Only 24 of the 30 pre-fixed filings were run because two runs on 30 would have cost $6.72, over the $6 cap",
+   "The 60 XBRL values not printed on the statement pages are left out of scoring",
+   "Reducto Deep Extract and Gemini 4 Argon were run only on an 8-filing subset"
+  ],
+  "failures": [
+   "Every silent failure came from one page: Deere's 12-column supplemental consolidating cash-flow page returned as an empty cash-flow statement from Gemini whole PDF (both runs) and Argon (run 2), with no error raised",
+   "About 0.7% of values are missed by every pipeline alike: zero lines printed as dashes, a few lines with amounts in the label, and JPMorgan's VIE footer lines",
+   "The first scoring showed the same ~70 \"wrong\" values for every pipeline, which were key errors (Simon's combined-filing duplicate rows, Deere's segment columns, comprehensive-income and percent-of-sales lines), not reading errors",
+   "Two filings were replaced by reserves: Eli Lilly 2011 (only XML viewer pages) and Sturm Ruger (text layer one character per line)",
+   "Reducto wins on no statement type; its only edges are repeatability and speed",
+   "Gemini 4 Argon dropped from 99.5% to 93.4% in run 2"
+  ]
+ },
+ "usd": 0.011922,
+ "seconds": 4.724278926849365,
+ "error": ""
+}

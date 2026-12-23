@@ -113,7 +113,13 @@ def _():
             ],
             "comments": sorted(_comments, key=lambda c: c["at"]),
             "pulls": [
-                {"number": p["number"], "created_at": p["created_at"], "merged_at": p["merged_at"]} for p in _pulls
+                {
+                    "number": p["number"],
+                    "created_at": p["created_at"],
+                    "merged_at": p["merged_at"],
+                    "refs": sorted({int(n) for n in re.findall(r"(?:#|issues/)(\d+)", f"{p['title']} {p['body']}")}),
+                }
+                for p in _pulls
             ],
             "pr_commits": {
                 p["number"]: [c["commit"]["committer"]["date"] for c in get_all(f"pulls/{p['number']}/commits")]
@@ -145,8 +151,10 @@ def _():
     review`, or `Review (Research manager)`), and a worker writes `Plan` when it starts. A **finish comment** is any other
     comment that says `Ready for review` or `Stopped at`.
 
-    Each finish comment is paired with the first manager review after it, on its issue or on a PR it names, as
-    long as that review comes before the worker's next finish comment on the same issue.
+    Each finish comment is paired with the first manager review after it, on its issue or on a PR whose title or
+    body links the issue, as long as that review comes before the worker's next finish comment on the same issue.
+    (A first version paired reviews on any PR the comment named, which matched a reading worker's verdict to the
+    review of another spike it cited; we found that while hand-labelling.)
     """)
     return
 
@@ -168,9 +176,7 @@ def _(comments, issues, pulls):
     finishes["kind"] = finishes["number"].map(
         lambda n: "reading" if issues[n]["title"].startswith("Research") else "spike or other"
     )
-    finishes["prs"] = finishes["body"].map(
-        lambda b: sorted({int(n) for n in re.findall(r"#(\d+)", b) if int(n) in pulls})
-    )
+    finishes["prs"] = finishes["number"].map(lambda n: [p for p in pulls if n in pulls[p]["refs"]])
     finishes["round"] = finishes.groupby("number").cumcount() + 1
 
     _next_finish = finishes.groupby("number")["at"].shift(-1)
@@ -254,6 +260,166 @@ def _(comments, finishes, pulls, snapshot):
     _spikes = finishes[finishes["kind"] != "reading"]
     print(f"{int(_spikes['prs'].map(len).eq(0).sum())} of {len(_spikes)} spike finish comments name no PR at all.")
     return (runs,)
+
+
+@app.cell(hide_code=True)
+def _():
+    mo.md(r"""
+    ## Step 1: what each report says it checked
+
+    We classify all the finish comments, not a sample, since the call is cheap. One typed call per comment
+    (Claude Sonnet 5.5 through OpenRouter, temperature 0) returns four lists. The model has to quote or closely
+    paraphrase the report for each item, so a reader can check an empty list against the text.
+
+    - **checks:** a check the worker says it ran on its own work, and what it found ("ran `./run.sh` from a clean
+      checkout, numbers match", "re-opened the CDC page: figure confirmed"). Just reporting a result isn't a check.
+    - **clean rerun:** whether the report says it re-ran the work from a clean checkout or fresh environment.
+    - **unchecked:** anything the report says it did not check, could not confirm, or left out.
+    - **failures:** anything the report says didn't work, failed, or came out against the idea.
+    """)
+    return
+
+
+@app.cell
+def _():
+    class ReportClaims(BaseModel):
+        checks: list[str] = Field(description="Each check the worker says it ran on its own work, with its result.")
+        clean_rerun: bool = Field(description="True if it says it re-ran the work from a clean checkout or fresh env.")
+        unchecked: list[str] = Field(description="Each thing it says it did not check, could not confirm, or left out.")
+        failures: list[str] = Field(description="Each thing it says didn't work, failed, or came out against the idea.")
+
+    REPORT_INSTRUCTIONS = """You read the final report an AI research worker posted on a GitHub issue when it
+    finished a job (a reading-research verdict or a software spike). List what the report itself says. Never infer.
+    - checks: verification the worker says it performed on its own work and the outcome, such as re-running code
+      from a clean checkout, linting or type-checking, comparing numbers to an answer key or to a source, re-opening
+      a source to confirm a figure, or confirming a file exists. Reporting a result or a finding is NOT a check.
+      Describing what was built is NOT a check. Quote or closely paraphrase.
+    - clean_rerun: true only if it says the work was re-run from a clean checkout, a fresh clone, or by following
+      only the README.
+    - unchecked: things the report says were not verified, not tested, could not be confirmed or reached, were out
+      of scope, or that it does not show. Limits of the worker's own checking, not negative findings.
+    - failures: things that did not work, errors, approaches that were dropped, or results against the idea.
+    Use empty lists when the report says nothing of that kind."""
+    return REPORT_INSTRUCTIONS, ReportClaims
+
+
+@app.cell(hide_code=True)
+def _():
+    mo.md(r"""
+    ## Step 2: what the manager's review found, and whether the report had said so
+
+    The manager's review is our independent check: it re-runs a spike from a clean checkout following only the
+    README, or re-opens a reading worker's sources. A second typed call reads the report and the review together.
+    It lists each problem the review found and whether the report had already disclosed it. Problems are sorted
+    into kinds so we can separate the ones that mean **the report's claim did not hold** (numbers that didn't
+    reproduce, a run that failed, a claim stronger than the evidence, a source misread) from requests about
+    scope, writing or process.
+    """)
+    return
+
+
+@app.cell
+def _():
+    ProblemKind = Literal[
+        "numbers did not reproduce",
+        "run failed",
+        "claim overstated",
+        "source misread",
+        "missing requirement",
+        "readability",
+        "process",
+        "other",
+    ]
+
+    class Problem(BaseModel):
+        kind: ProblemKind
+        blocking: bool = Field(description="True if the reviewer made it a reason to send the work back.")
+        disclosed: bool = Field(description="True if the worker's report already mentioned this problem or limit.")
+        summary: str = Field(description="One sentence, in the reviewer's terms.")
+
+    class ReviewFindings(BaseModel):
+        outcome: Literal["accepted", "sent back", "needs founder", "other"]
+        reran: bool = Field(description="True if the reviewer says it re-ran the code or re-opened the sources.")
+        problems: list[Problem]
+
+    REVIEW_INSTRUCTIONS = """You compare an AI research worker's final report with the manager's review that came
+    after it. Report what the review says, never infer.
+    - outcome: accepted (including accepted with small fixes or notes for later), sent back (more work requested
+      from the worker), needs founder (waiting on a founder decision), other.
+    - reran: true if the reviewer says it re-ran the code, followed the README from a clean checkout, or re-opened
+      the cited sources.
+    - problems: every problem, error or gap the review names in the work, including ones the reviewer fixed itself.
+      Not praise, not suggestions for a future article. Kinds:
+      numbers did not reproduce: a number in the report or README differs from what the re-run or source gives;
+      run failed: the documented command failed, crashed, or needed a fix to run from a clean checkout;
+      claim overstated: the text claims more than the results or sources support;
+      source misread: a source is quoted or represented wrongly, or a citation is wrong;
+      missing requirement: something the issue asked for is missing;
+      readability: structure, size or clarity of the notebook, README or verdict;
+      process: PR body, labels, branch, card fields, committed files;
+      other: anything else.
+      disclosed: true only if the worker's report already named this problem or limitation."""
+    return REVIEW_INSTRUCTIONS, ReviewFindings
+
+
+@app.cell(hide_code=True)
+def _():
+    mo.md(r"""
+    Each answer is saved in `answers/report/<comment id>.json` or `answers/review/<comment id>-<review id>.json` with
+    OpenRouter's reported cost and the seconds taken, and reused on the next run. A call that fails four times is
+    saved as a failure and counted as unanswered.
+    """)
+    return
+
+
+@app.cell
+async def _(REPORT_INSTRUCTIONS, REVIEW_INSTRUCTIONS, ReportClaims, ReviewFindings, finishes, issues):
+    MODEL = "openrouter:anthropic/claude-sonnet-5.5"
+    SETTINGS = OpenRouterModelSettings(temperature=0, max_tokens=3000, openrouter_usage={"include": True})
+
+    async def ask(saved: Path, agent: Agent, text: str, slots: asyncio.Semaphore) -> None:
+        answer = {"output": None, "usd": 0.0, "seconds": 0.0, "error": ""}
+        async with slots:
+            for attempt in range(4):
+                t0 = time.time()
+                try:
+                    result = await agent.run(text, model_settings=SETTINGS)
+                except Exception as e:  # rate limits, network errors, output that failed the schema
+                    answer["seconds"] += time.time() - t0
+                    answer["error"] = f"{type(e).__name__}: {e!s:.200}"
+                    await asyncio.sleep(5 * (attempt + 1))
+                    continue
+                answer["seconds"] += time.time() - t0
+                answer["usd"] += sum(
+                    float((m.provider_details or {}).get("cost") or 0)
+                    for m in result.new_messages()
+                    if isinstance(m, ModelResponse)
+                )
+                assert isinstance(result.output, BaseModel), "the model answered with text, not the schema"
+                answer["output"], answer["error"] = result.output.model_dump(), ""
+                break
+        saved.parent.mkdir(parents=True, exist_ok=True)
+        saved.write_text(json.dumps(answer, indent=1, ensure_ascii=False))
+
+    _calls = []  # (where the answer is saved, which call, prompt)
+    for _id, _row in finishes.iterrows():
+        _issue = f"ISSUE #{_row['number']}: {issues[_row['number']]['title']}"
+        _calls.append((ANSWERS / f"report/{_row['id']}.json", "report", f"{_issue}\n\nREPORT:\n{_row['body']}"))
+        if pd.notna(_row["review_id"]):
+            _text = f"{_issue}\n\nWORKER REPORT:\n{_row['body']}\n\nMANAGER REVIEW:\n{_row['review']}"
+            _calls.append((ANSWERS / f"review/{_row['id']}-{int(_row['review_id'])}.json", "review", _text))
+    _missing = [c for c in _calls if not c[0].exists()]
+    print(f"{len(_calls)} answers needed, {len(_missing)} not saved yet")
+    if _missing and os.environ.get("OPENROUTER_API_KEY"):
+        _agents = {
+            "report": Agent(MODEL, output_type=ReportClaims, instructions=REPORT_INSTRUCTIONS, retries=2),
+            "review": Agent(MODEL, output_type=ReviewFindings, instructions=REVIEW_INSTRUCTIONS, retries=2),
+        }
+        _slots = asyncio.Semaphore(8)
+        _t0 = time.time()
+        await asyncio.gather(*(ask(saved, _agents[kind], text, _slots) for saved, kind, text in _missing))
+        print(f"asked {len(_missing)} in {time.time() - _t0:.0f} s")
+    return (MODEL,)
 
 
 if __name__ == "__main__":

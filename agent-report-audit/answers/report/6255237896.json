@@ -1,0 +1,26 @@
+{
+ "output": {
+  "checks": [
+   "One clean-checkout run on 2026-10-18 produced the reported numbers ($2.11).",
+   "156 of 164 agent answers cite dataset and record IDs that check out against the key.",
+   "Each agent ran every item twice; same verdict on both runs for 80 of 82 items.",
+   "After finding the scoring bug (key's ID set omitted PLANT_CODE, marking every power-plant answer wrong), it fixed the bug and re-ran."
+  ],
+  "clean_rerun": true,
+  "unchecked": [
+   "The MCP schema defect fix is out of scope; it has no access to the Public-Environmental-Data-Partners/hifld-next repo and did not file or fix it there.",
+   "Some misses may be defensible answers (e.g., IPCD for train stations) that the strict key rejects; these were not re-scored."
+  ],
+  "failures": [
+   "Catalog search with a person's words found the right dataset top 1 for only 52.5% of datasets and top 5 for 72.5%; record layers 52.4% top 1, 64.3% found; colloquial wording top 1 only 20%.",
+   "A pasted full question finds 0 of 82 because every word must prefix-match and there is no stemming (\"prisons\" misses Prison Boundaries).",
+   "GPT-6 Luna scored 82.5% dataset recall and 0% record recall.",
+   "MCP schema defect: query_parquet and read_geoparquet_rows declare sources/source as an object with no properties, so GPT-6 Luna sends {} every time and every record lookup fails.",
+   "Agent misses besides errors: wrong layer ranked first 6, said not found 6, chose another layer 5, naming difference 4, record in another layer 4, wrong/missing record ID 2.",
+   "Scoring bug in an earlier full run marked every power-plant answer wrong because PLANT_CODE was left out of the key's ID set (fixed and re-run)."
+  ]
+ },
+ "usd": 0.009782,
+ "seconds": 4.095041275024414,
+ "error": ""
+}

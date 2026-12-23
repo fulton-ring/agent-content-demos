@@ -1,0 +1,27 @@
+{
+ "output": {
+  "checks": [
+   "All four outside Gemma tests (ModelVerdict, Datatera, RTS Labs, Classmethod) were each read at their source and added as a Find.",
+   "Caught fabricated sources from one research subagent (a GitHub issue, an OCRBench v2 Gemma 4 31B row, and a model-card warning about temperature 0) on checking; none is used.",
+   "Checked Gemma's 8,000-token limit against the README (L89) and concluded it isn't the cause of the errors, because those documents finished after retries and it cost money, not accuracy.",
+   "Cited the 990-EZ results from `main` (b48028f) with all three runs, per README L65.",
+   "Cost figures were checked against README L76 to L80."
+  ],
+  "clean_rerun": false,
+  "unchecked": [
+   "Model vs setup: the report says it can't separate them from what it has; a re-run on Google's recommended settings is split off as #106, in Backlog.",
+   "None of the four outside Gemma tests covers a K-1-like grid of boxes.",
+   "No OpenRouter provider was pinned in `2_extraction.py` L351, so provider effects were not controlled."
+  ],
+  "failures": [
+   "Gemma 4 31B got an F on the K-1 test; its errors were reading errors: box shifts, misread names, skipped coded rows.",
+   "Our Gemma setup went against Google's model card: temperature 0 instead of the recommended 1.0, and the image budget was never raised for documents.",
+   "The claim 'Costs more than Google's best' was dropped, because Gemma's cost ($0.0015 to $0.0076 a document) overlapped or undercut Gemini's ($0.0064 to $0.0066).",
+   "A research subagent returned made-up sources, which were discarded.",
+   "Outside tests on simpler documents put Gemma near the top, against the F on our K-1s."
+  ]
+ },
+ "usd": 0.01003,
+ "seconds": 4.250804901123047,
+ "error": ""
+}

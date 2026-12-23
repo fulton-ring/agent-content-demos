@@ -1,0 +1,26 @@
+{
+ "output": {
+  "checks": [
+   "Rerun after the code changes with a fresh FRI_CACHE and all inputs re-downloaded except LOCA2 (NEX 31 min, FWI 37 min, same 69 files missing on the portal); rebuilt scores compared with committed results/rebuild/scores.csv and county_hm.csv: coastal flooding 8 rows, max score diff 7e-17, max HM diff 6e-14, same blanks; wildfire 8 rows, 2e-16, 9e-16, same blanks; drought 8 rows, 1e-16, 2e-15, same blanks; extreme heat (NEX) 16 rows, 1e-16, 4e-15, same blanks",
+   "California drought tract layer run through tract_weights gave the same checks: 9,109 tracts, 3.0% median and 21.6% max roll-up difference, max per-tract HM difference 9e-16 against the committed CSV; README numbers unchanged",
+   "ruff check, ruff format --check and ty check are clean",
+   "Tested LOCA2 resume: ran the historical period on 4 cores, killed it after 4 of 10 pieces finished; the restart kept those 4 and finished the other 6, and the period completed with 10,958 days",
+   "Git history used to confirm the drought, wildfire and NEX heat briefs came before any held-out score existed"
+  ],
+  "clean_rerun": false,
+  "unchecked": [
+   "LOCA2 heat scores not verified: stopped after the historical period because the four future periods would take another ~12 h at today's pace; still needs a run to completion",
+   "Claude Code subagents were not prevented from reading the answer key or held-out scores; the report says their logs hold only training scores, but that rule was an instruction, not a wall (wildfire agent 3 flagged in particular)"
+  ],
+  "failures": [
+   "Two briefs leaked held-out information (the coastal note's 'on held-out states it is 0.28' and the LOCA2 brief naming Texas), listed as human interventions 12 and 13; the LOCA2 and coastal briefs were written after the author had seen NEX heat, drought and wildfire held-out scores",
+   "LOCA2 historical period took 3 h 14 min wall today, each piece 50–110 min, about 3× slower than the first run's ~1 h/period; about 15 h for all five periods at today's pace",
+   "LOCA2 run alongside the NEX heat pipeline ran out of memory on 16 GB",
+   "A wildfire tract run would have failed before the fix, looking up tract ids among counties",
+   "69 files are missing on the NEX/FWI portal (same in the rerun)"
+  ]
+ },
+ "usd": 0.013412,
+ "seconds": 5.644414901733398,
+ "error": ""
+}

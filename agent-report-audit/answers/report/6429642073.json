@@ -1,0 +1,34 @@
+{
+ "output": {
+  "checks": [
+   "Every number comes from one clean-checkout run (results/).",
+   "Correctness after the diffs: 10/10 queries return the same IDs before and after, and 32/32 changed nodes are current on both sides.",
+   "27/27 rebuilt way lines are identical to osm2pgsql's, and 1,305 of 1,314 named areas match; the remainder (DC multipolygons with touching outer rings, out-of-region relations missing nodes) change no query result.",
+   "One planet hour of diffs timed as the median of 16 runs for Iceberg and PostGIS."
+  ],
+  "clean_rerun": true,
+  "unchecked": [
+   "a regional diff feed",
+   "concurrent writers",
+   "object storage",
+   "a minutely PostGIS run",
+   "Python is about 1,370 lines, over the 1,000-line target",
+   "Apply and query time rise under Spark maintenance (1.1 → 4.1 s, 4.5 → 7.3 s) is only 'most likely' from planet-diff data growth, not confirmed"
+  ],
+  "failures": [
+   "Python parsing of the extract took 155 s, so the import uses ST_ReadOSM instead.",
+   "ST_BuildArea built partial areas until libosmium's ring rules were added.",
+   "Spark wrote gzip and slowed queries 40% until the codec was pinned to zstd.",
+   "PyIceberg's 512 MB default file size meant rewriting the whole ways table on every diff.",
+   "The two uncompacted copies were too slow for 1,000 diffs, so they stop at 300.",
+   "Maven Central rate-limited the Spark jars once.",
+   "PyIceberg 0.12 has copy-on-write deletes only; its expire_snapshots leaves files on disk and it has no compaction or manifest rewrite.",
+   "Left alone for 300 minutely diffs, each diff went from 1.1 s to 13.9 s and the ten queries from 4.4 s to 13.7 s, leaving 4,089 metadata files, 840 data files and 1,272 snapshots.",
+   "PyIceberg's own maintenance cut metadata 7× but queries still reached 8.2 s by diff 300 because small files stay.",
+   "9 of 1,314 named areas did not match osm2pgsql."
+  ]
+ },
+ "usd": 0.011456,
+ "seconds": 4.338482856750488,
+ "error": ""
+}

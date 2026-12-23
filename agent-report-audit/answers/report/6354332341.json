@@ -1,0 +1,30 @@
+{
+ "output": {
+  "checks": [
+   "Totals cross-check: the OCR route reported 703 boxes against a 676-box key, so at least 27 values landed in boxes that should be empty",
+   "Read `3_results.py` to identify the three kinds of K-1 error it names (amounts one box off, coded rows filed under the wrong box, missed rows)",
+   "On 990-EZ real scans, compared Gemini's 78 lowest-confidence fields to its 27 errors: they caught 0, while disagreement with a second model caught 18"
+  ],
+  "clean_rerun": false,
+  "unchecked": [
+   "K-1 errors cannot be counted by kind, because the repo commits only totals and not each OCR-route answer; this would need a re-run that saves each answer, which was not done",
+   "Results are labelled \"no re-runs\"",
+   "The 990-EZ study has no OCR arm, so it does not show the image route beats OCR, only that it works on real scans",
+   "The claim does not cover long documents or big tables",
+   "Only one OCR model (olmOCR 2) was tested",
+   "Only 30 documents were tested, with simulated scans; only three were real K-1s, all Form 1065",
+   "OmniDocBench is not a forms benchmark"
+  ],
+  "failures": [
+   "Skipping OCR entirely goes too far: IBM's VAREX found layout-preserving text nearly matches the image on government forms, and image plus OCR text scores slightly better than the image alone",
+   "Across eleven runs Gemini let 0 to 2 wrong values through, so \"never\" can't be claimed",
+   "The OCR route on K-1s let 68 to 87 wrong values through across nine runs (550 of 703 right, 73 wrong accepted, 146 sent to review in the reported run)",
+   "The model's confidence doesn't flag its own misses: on 990-EZ, Gemini's 78 lowest-confidence fields caught 0 of its 27 errors; Jin et al. found AUROC of only 0.54 to 0.74",
+   "Image input costs about 10 times as much as text input",
+   "ExtractBench finds vision models truncate long lists of records"
+  ]
+ },
+ "usd": 0.011356,
+ "seconds": 4.790863275527954,
+ "error": ""
+}

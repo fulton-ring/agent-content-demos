@@ -1,0 +1,47 @@
+{
+ "output": {
+  "outcome": "accepted",
+  "reran": true,
+  "problems": [
+   {
+    "kind": "process",
+    "blocking": false,
+    "disclosed": false,
+    "summary": "hourly.py named its PostGIS container `pg` on port 15432 and ran `docker rm -fv pg`, so running it alongside overpass-modern-stack killed the other spike's database; the reviewer pushed a fix using `osm_iceberg_pg` on 15442."
+   },
+   {
+    "kind": "readability",
+    "blocking": false,
+    "disclosed": false,
+    "summary": "The README's window medians and p99s (1-50, 251-300, 951-1,000) are not printed by replay.py, which prints the first 100, 201-300 and last 100; they are correct but come from the CSV rather than the notebook output."
+   },
+   {
+    "kind": "claim overstated",
+    "blocking": false,
+    "disclosed": false,
+    "summary": "The Spark copy's 'at diff 300' figures (170 metadata files, 20 live files, 4.7 s) were taken just after a compaction, so they show its best case; at diff 1,000, 40 diffs after its last compaction, it had 175 live files and 218 snapshots."
+   },
+   {
+    "kind": "claim overstated",
+    "blocking": false,
+    "disclosed": false,
+    "summary": "The 'about 2 h 15 min' replay time assumes an idle machine; under load the replay takes 4+ hours."
+   },
+   {
+    "kind": "readability",
+    "blocking": false,
+    "disclosed": true,
+    "summary": "Python is about 1,376 lines plus the copied service.py, over the 1,000-line target, though the overrun is explained and the README is 149 lines."
+   },
+   {
+    "kind": "numbers did not reproduce",
+    "blocking": false,
+    "disclosed": false,
+    "summary": "Metadata size at diff 300 came to 166.6 MB versus the reported 143.7 MB, most likely because manifests store absolute paths and the reviewer's worktree path is longer."
+   }
+  ]
+ },
+ "usd": 0.013862,
+ "seconds": 3.8354499340057373,
+ "error": ""
+}

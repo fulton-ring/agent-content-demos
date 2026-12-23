@@ -1,0 +1,27 @@
+{
+ "output": {
+  "checks": [
+   "Numbers come from a clean-checkout run",
+   "Rescored the hard-negative CNN with the same held-out split, 48 scan tiles and hand-check protocol as the first CNN",
+   "Fresh hand check of detections: 0 of 20 \"wrong\" detections were substations (12 farms, woods or rural homes; 5 commercial, industrial or school sites; 2 housing areas; 1 canal lock)",
+   "Compared held-out patch recall at the model's own 1% rule against the first CNN (93%/94%/67% vs 90%/90%/68%)",
+   "Measured scan precision against OSM and recall of the 30 100–229 kV substations in the scan tiles",
+   "Measured share of developed places in the scan tiles flagged: 31% to 20%"
+  ],
+  "clean_rerun": true,
+  "unchecked": [
+   "Strict cutoffs come from a sweep on the test tiles, so the numbers are optimistic and not tuned on held-out hard negatives",
+   "Unexplained variation in the Overture land-use query returning 31,689 to 31,783 places across runs"
+  ],
+  "failures": [
+   "Precision at the 1%-of-random-patches rule fell from 7.9% to 5.0% because that rule now sets a loose threshold",
+   "The one 230 kV+ substation in the scan tiles is missed at strict cutoffs",
+   "Results depend on the hard-negative draw: an earlier run with a slightly different land-use sample got 9.5% at its 1% rule and 24% at 0.97",
+   "Fresh runs needed memory fixes (streaming reads, memory-mapped training set) to fit in 14 GB, with peak at 12.8 GB",
+   "Most detections are still wrong, so it is not yet a scanner a reviewer could use"
+  ]
+ },
+ "usd": 0.00912,
+ "seconds": 3.906949520111084,
+ "error": ""
+}

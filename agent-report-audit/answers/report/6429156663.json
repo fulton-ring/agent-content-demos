@@ -1,0 +1,31 @@
+{
+ "output": {
+  "checks": [
+   "Numbers come from a clean-checkout run (34 min, $1.31); run 1 earlier the same day cost $1.33 and gave the same section-parsing numbers and near-identical schema numbers.",
+   "Section parsing scored against a hand-checked key covering 69 headings and their pages, plus 6 tables with 587 cells.",
+   "Schema extraction scored with the K-1 spike's unchanged 3_results.py over 30 documents (e.g. 676 of 676 values right for the README pipeline; 668 of 676 for A)."
+  ],
+  "clean_rerun": true,
+  "unchecked": [
+   "Reducto's speed and concurrency were not matched or tested.",
+   "Checked word- or cell-level citations were not matched or tested.",
+   "Tables longer than two pages were not tested.",
+   "Handwriting was not tested.",
+   "SLAs, SOC 2 and zero data retention were not matched or tested.",
+   "Reports without numbered headings are not shown; sub-issue #130 (Backlog) tests them."
+  ],
+  "failures": [
+   "Text-only extraction (B, Docling Markdown then model) got 393 of 709 values right with 296 wrong but accepted, because it loses the form's grid and OCR misreads digits on scans.",
+   "Routing on OCR text picked the wrong page and the blanks it read were accepted (C on one 1099; the hybrid on a sideways table).",
+   "Given an 11-page package, the VLM skipped rows.",
+   "Docling merged a ruleless table's rows into one row (0 of 126 cells) and couldn't read a page printed sideways.",
+   "Docling gave every heading level 1 (15 of 69 levels right) and glued footnote markers onto numbers.",
+   "Docling's OCR noise in the hint overrode the image (-0.060).",
+   "VLM alone (A) got 668 of 676 with 7 wrong but accepted (8 in run 1); C got 658 of 676 with 18 wrong but accepted.",
+   "Docling alone got 241 of 332 (1980) and 129 of 255 (2024) table cells right; Docling then Gemini got 235 of 332 on the 1980 tables."
+  ]
+ },
+ "usd": 0.011428,
+ "seconds": 4.108741998672485,
+ "error": ""
+}

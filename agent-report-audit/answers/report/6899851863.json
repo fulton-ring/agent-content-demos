@@ -1,0 +1,33 @@
+{
+ "output": {
+  "checks": [
+   "Clean-checkout run reproduced every committed output (numbers table is from that run)",
+   "Hand check: 655 records checked on dated NAIP chips (latest image and earliest from 2014 on), labelled blind to the proposal; results: Keep 80/124 confirmed, Move 37/74, Add 91/213, Remove 26/244",
+   "School moves are right 24 of 25 times in the hand check",
+   "registry_closed_but_on_maps contradicted 36 times in 44 on imagery",
+   "EIA adds show nothing at EIA's point 28 times in 50",
+   "Staleness computed as median HIFLD source date against registry (schools 1.7 yrs, hospitals 2.2, plants 5.6, fire 6.0 vs OSM, police 18.2)"
+  ],
+  "clean_rerun": true,
+  "unchecked": [
+   "Labels are AI subagents' calls, not yet spot-checked by a person",
+   "No official registry has fire/EMS or police station locations; USFA file has addresses but no coordinates, and BJS CSLLEA 2018 is agency-level and needs an ICPSR sign-in, so OSM and Overture serve as reference for those layers",
+   "Imagery can't confirm a closure",
+   "677 active CMS hospitals didn't geocode, so the hospital add sample has only 16 records rather than 50"
+  ],
+  "failures": [
+   "QLever cuts responses off at about 5 MB, so OSM is now read in pages",
+   "16 million Overture places ran out of memory as one table; the any-category check now runs in DuckDB",
+   "A hand-built geocoder upload hung; switched to requests",
+   "The name matcher's subset scoring mislinked neighbouring hospitals; fixed for hospital links only",
+   "677 active CMS hospitals didn't geocode, so hospital add sample is 16 records, not 50",
+   "Hand check contradicted many proposals: Remove 118 of 244 contradicted, Add 38 of 213, Move 20 of 74",
+   "Removals of closed schools and hospitals mostly show the building still standing; registry_closed_but_on_maps contradicted 36 of 44",
+   "EIA adds show nothing at EIA's point 28 times in 50",
+   "registries.py is about 1,400 lines, over the ~1,000-line target"
+  ]
+ },
+ "usd": 0.012048,
+ "seconds": 4.759228706359863,
+ "error": ""
+}

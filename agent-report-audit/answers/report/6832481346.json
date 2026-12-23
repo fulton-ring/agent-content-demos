@@ -1,0 +1,30 @@
+{
+ "output": {
+  "checks": [
+   "Ran `./run.sh` from a clean checkout (25 s); outputs reproduce byte for byte.",
+   "Coverage-gap robustness check for 2018–2022: after dropping state-years under 80% coverage, rows never restored in the window, and rows with too-low customer estimates, 143 of 173 repeat hospitals (83%) still repeat.",
+   "Compared the agent's output to the notebook: the notebook reproduces the agent's counts exactly when using the agent's COUNTYFIPS join.",
+   "Ran the agent 3 times; each attempt returned 2,283 hospitals, 3,177–3,178 pairs and 696 repeaters, with a top 10 that was 10/10 correct."
+  ],
+  "clean_rerun": true,
+  "unchecked": [
+   "Hospitals that didn't exist at older storms can't be measured because the layer has no opening date; only the 374 closed hospitals are excluded.",
+   "Strict test is only a lower bound because Heimdall has no hourly series.",
+   "EAGLE-I publishes state coverage only for 2018–2022, so the coverage check covers only those years.",
+   "County exposure is not hospital outage hours.",
+   "The 2 'never restored in window' readings in the top-ranked LA parish could be stale utility feeds; this was not confirmed."
+  ],
+  "failures": [
+   "Agent joined on HIFLD `COUNTYFIPS`, which holds Connecticut planning-region codes, silently dropping 47 CT hospitals every attempt.",
+   "Agent counted Hurricane Eta twice.",
+   "Agent's storm count changed meaning between runs (212, 242, 241).",
+   "Heimdall's `coverage_gap` flag is set on 88–93% of rows, so it can't distinguish long from short outages.",
+   "Under the strict test only 29 hospitals had more than one long storm (in 11 counties), so the expected short list exists only under the strict reading.",
+   "Many storms were dropped: 672 in Heimdall, 477 have an outage run; 117 predate EAGLE-I's county series, 30 are 2026 storms with no EAGLE-I file, 41 tribal declarations, 7 territories, 13 with no county record in the storm window.",
+   "Period covered is 2014–2025, not 14 years."
+  ]
+ },
+ "usd": 0.01176,
+ "seconds": 6.3100128173828125,
+ "error": ""
+}

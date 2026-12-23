@@ -1,0 +1,33 @@
+{
+ "output": {
+  "checks": [
+   "Ran `./run.sh` on a fresh clone with an empty data folder; all numbers in the report come from that run (fresh clone ran in 13 min, reruns under 30 s)",
+   "Compared the normal-night baseline for darkness: normal-night median 5.7% and 95th percentile 12.2% of lit pixels read dark, versus 5.2% on the first clear night",
+   "Ran the same county/tract flagging rule on a normal clear night and found it flags 48% of counties and 25% of tracts as darker, to judge the post-storm flags as noise",
+   "Compared night light against EAGLE-I outage data on comparison storms (DR-4757 via same method Spearman −0.05 over 63 clear county nights; Heimdall HDF5-based night light gave 0.24, 0.48, −0.25, 0.53, −0.20; pooled 0.04 over 447 county nights)",
+   "Filtered GIBS pixels to those VIIRS's cloud mask rates ≥95% confident clear"
+  ],
+  "clean_rerun": true,
+  "unchecked": [
+   "No county-level answer key for the July 2026 DTE storm: DTE files no county numbers and EAGLE-I's 2026 file isn't published, so the county result could not be checked against truth",
+   "LAADS HDF5 night light was not used because it needs an Earthdata login the session doesn't have",
+   "GIBS radiance carries no quality flags",
+   "Did not trace why Heimdall's light ratio for DR-4728 and DR-4804 sits about 47% below usual for a week",
+   "County test to be rerun in follow-up #251 once EAGLE-I 2026 is published"
+  ],
+  "failures": [
+   "Answer is no: night light did not check DTE's restoration report, meeting the issue's 'it's wrong' test",
+   "0.0% of DTE's lit area had a clear view on the nights of July 4 and 5 (UTC), and 0 of 466 tracts were readable in the first 48 hours; the first clear night was July 7, 83 h after the storm",
+   "Night light showed no excess darkness on the first clear night (5.2% dark vs. normal-night median of 5.7%)",
+   "County and tract agreement with DTE (8 of 12 counties, 371 of 466 tracts) is not meaningful, since the same rule flags 48% of counties and 25% of tracts on a normal clear night; the 4 counties and 95 tracts flagged are within that noise",
+   "Correlation with EAGLE-I on comparison storms was weak or inconsistent (pooled Spearman 0.04; Heimdall's own AUC is 0.51 to 0.57)",
+   "Only 28% of declared county nights in the first two nights had a clear reading across 611 Heimdall storms; 18 of 30 post-storm nights had at least half the territory clear",
+   "HIFLD Next's DTE polygon is 69,876 km², about 3.5 times DTE's real territory, so the 19,817 km² piece containing Detroit was used instead",
+   "GIBS radiance saturates at 38.2 nW/cm²/sr (25% of lit pixels)",
+   "Heimdall's light ratio for DR-4728 and DR-4804 sits about 47% below usual for a week, unexplained"
+  ]
+ },
+ "usd": 0.014468,
+ "seconds": 6.449978351593018,
+ "error": ""
+}
