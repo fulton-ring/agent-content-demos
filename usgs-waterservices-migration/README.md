@@ -49,8 +49,8 @@ NWISWeb pages go on their own dates ([Fall 2026 WDFN newsletter](https://content
 
 ## Results (run of 2026-12-23)
 
-**49 call pairs tested.** 44 of them compare values: **30 of 44 match on every value**, and **9,551 of 9,990
-values match (95.6%)**. **Every legacy service we tested has a machine-readable replacement.** The card expected
+**49 call pairs tested.** 44 of them compare values: **29 of 44 match on every value**, and **9,532 of 9,990
+values match (95.4%)**. **Every legacy service we tested has a machine-readable replacement.** The card expected
 peaks, groundwater levels and the mapper to have none; they all do.
 
 | Legacy call | Replacement | Pairs | Values matched |
@@ -62,7 +62,7 @@ peaks, groundwater levels and the mapper to have none; they all do.
 | `/site` expanded | `/monitoring-locations` | 5 | 37 / 40 fields |
 | `/site` series catalog | `/time-series-metadata` | 5 | 94 / 100 series |
 | NWISWeb `/peak` | `/peaks` | 5 | 567 / 567 water years |
-| `/stat` daily means | Statistics API `observationNormals` | 5 | 1,469 / 1,830 |
+| `/stat` daily means | Statistics API `observationNormals` | 5 | 1,420 / 1,830 |
 | `/stat` annual means | Statistics API `observationIntervals` | 5 | 541 / 576 |
 | `/iv?stateCd=ri` | `/latest-continuous?state_code=44` | 1 | 36 / 37 gages |
 | `gwlevels`, `/measurements`, ratings depot, NWISMapper | `/field-measurements`, STAC rating files, `monitoring-locations?bbox=` | 4 | legacy already redirects; replacement returns data |
@@ -70,12 +70,13 @@ peaks, groundwater levels and the mapper to have none; they all do.
 What differs, and why it matters:
 
 - **Statistics are the one place the numbers change.** At the Green River gage, legacy day-of-year means use
-  65 years of record and the new API uses 90, so only 29 of 366 match. At Clinton, IA, the day counts differ on
-  58 days. The new API also adds years legacy leaves out. For water year 2026 at the Potomac, legacy gives 4,623
+  65 years of record and the new API uses 90, so only 29 of 366 match. At Clinton, IA and Austin, TX, the
+  number of years behind a day's mean differs on 58 and 21 days. Only 2 of 5 gages match on all 366 days. The new API also adds years legacy leaves out. For water year 2026 at the Potomac, legacy gives 4,623
   cfs from 365 days and the new API gives 2,120 from 6 days: the new API says it uses approved data only. Anyone
   who publishes "percent of normal" will see their numbers move.
-- **Legacy "latest" was an hour stale.** At 4 of 5 gages the legacy `/iv` latest reading was 60 minutes older
-  than the new API's, and 30 minutes older at the fifth. Where the timestamps overlap, the values agree.
+- **Legacy "latest" can be an hour stale.** At 3 of 5 gages the legacy `/iv` latest reading was 60 minutes
+  older than the new API's, 30 minutes at one, and the same at one. Legacy's own `requestDT` shows the response
+  was fresh, so this is not caching. Where the timestamps overlap, the values agree. It's one snapshot.
 - **HUC got longer.** `/site` returns 8-digit HUCs; `/monitoring-locations` returns 12-digit ones (the first
   8 digits match). Code that joins on HUC8 breaks.
 - **The new API lists more series** (6 extra at 2 gages) and keeps no `siteStatus=active` filter. The Rhode
@@ -87,8 +88,8 @@ What differs, and why it matters:
 - **A doc error:** USGS's migration guide calls the time-series start field `start`; the live API calls it `begin`.
 - **Ratings files are unchanged,** at a new URL: `api.waterdata.usgs.gov/stac-files/ratings/USGS.<site>.exsa.rdb`.
 
-**Timings.** Median legacy call 1.08 s; median new call 0.09 s, about 12 times faster. Our first probes of legacy
-took 6 to 7 s. During the run, legacy dropped 1 to 2 connections without a response; the notebook retries them.
+**Timings.** Median legacy call 1.56 s; median new call 0.09 s, about 17 times faster. Our first probes of legacy
+took 6 to 7 s. During the run, legacy dropped 4 connections without a response; the notebook retries them.
 From February every legacy call will take more than 60 s.
 
 **Access gotcha.** `waterdata.usgs.gov`, where the legacy peaks and ratings pages and the new Monitoring Location
