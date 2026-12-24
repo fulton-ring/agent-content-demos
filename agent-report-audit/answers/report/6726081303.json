@@ -1,0 +1,24 @@
+{
+ "output": {
+  "checks": [
+   "Numbers come from a run on a clean checkout.",
+   "All 1,485 DuckDB answers match PostGIS (correctness check)."
+  ],
+  "clean_rerun": true,
+  "unchecked": [
+   "No free cloud VM was used; timings come from one cloud container, not a laptop."
+  ],
+  "failures": [
+   "MinIO images can't be pulled any more, so SeaweedFS was used instead.",
+   "geoparquet-io 1.2.0 breaks on DuckDB 2.0, so it was pinned to 0.4.0.",
+   "DuckDB can't write row groups under 2,048 rows.",
+   "The 10k-row groups made the FRS footer 9 times bigger and slower to read.",
+   "DuckDB 2.0.0 does not prune on a GeoParquet 1.1 bbox column unless the query filters on bbox explicitly (64 of 64 row groups read with ST_Intersects only).",
+   "DuckDB never gets within a small multiple of PostGIS; it stays 2 to 113 times slower, with a floor of about 17 ms and no KNN index.",
+   "Verdict: only half of the idea holds."
+  ]
+ },
+ "usd": 0.008044,
+ "seconds": 3.096191167831421,
+ "error": ""
+}

@@ -1,0 +1,59 @@
+{
+ "output": {
+  "outcome": "accepted",
+  "reran": true,
+  "problems": [
+   {
+    "kind": "run failed",
+    "blocking": false,
+    "disclosed": false,
+    "summary": "Under load, a DuckDB query over 2 s prints its progress bar to the child's stdout, so the as-shipped DuckDB run's json.loads fails with 'Extra data'; the reviewer fixed it with SET enable_progress_bar = false."
+   },
+   {
+    "kind": "run failed",
+    "blocking": false,
+    "disclosed": false,
+    "summary": "Three of the reviewer's runs ran out of disk at the postgres_init.sql adapter step because the README's 11 GB estimate was too low; the README now asks for 15 GB."
+   },
+   {
+    "kind": "source misread",
+    "blocking": false,
+    "disclosed": false,
+    "summary": "The licence wording was wrong: duckdb_views.sql follows Underpass-API's AGPL view.sql about as closely as postgres_views.sql follows its Osmosis one, yet 'No Underpass-API code is copied in' was claimed; both files now carry AGPL headers and the README lists them as AGPL."
+   },
+   {
+    "kind": "numbers did not reproduce",
+    "blocking": false,
+    "disclosed": false,
+    "summary": "DuckDB's 'faster than Overpass' count was 18/31 in the reviewer's run against 20/31 claimed, and median p50s were 450/64/540 ms against 422/44/477; the reviewer attributes this to load and says to quote about 18-20 of 31."
+   },
+   {
+    "kind": "other",
+    "blocking": false,
+    "disclosed": false,
+    "summary": "The adapter SQL line count was 136 and becomes 138 with the added header comments."
+   },
+   {
+    "kind": "process",
+    "blocking": false,
+    "disclosed": false,
+    "summary": "When a run fails, the ql_ovp, ql_pg and ql_api containers stay up because cleanup is only in the last cell."
+   },
+   {
+    "kind": "other",
+    "blocking": false,
+    "disclosed": false,
+    "summary": "The Turbo cell uses may_fail=True, so a failed screenshot leaves the committed PNG stale without a warning."
+   },
+   {
+    "kind": "claim overstated",
+    "blocking": false,
+    "disclosed": false,
+    "summary": "Coverage is assigned by hand, and bw/br are marked yes but are untested (the note says so)."
+   }
+  ]
+ },
+ "usd": 0.014144,
+ "seconds": 5.397419214248657,
+ "error": ""
+}

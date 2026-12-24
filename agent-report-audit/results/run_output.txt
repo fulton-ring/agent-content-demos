@@ -1,0 +1,88 @@
+Snapshot 2026-12-23T18:19:04+00:00: 225 issues, 139 PRs, 886 comments and reviews
+200 finish comments on 185 issues; 181 have a manager review after them
+| kind           |   finish comments |
+|:---------------|------------------:|
+| reading        |                60 |
+| spike or other |               140 |
+Runs started by the dispatcher, by what they left behind:
+| outcome                            |   count |
+|:-----------------------------------|--------:|
+| finish comment                     |     196 |
+| a report without the finish phrase |       3 |
+| a plan only                        |       2 |
+| still running                      |       1 |
+
+10 spike resubmissions have a PR; 0 had no new commit since the previous finish comment.
+1 of 140 spike finish comments have no PR that links their issue.
+381 answers needed, 0 not saved yet
+openrouter:anthropic/claude-sonnet-5.5: 381 saved answers, $3.91, 3.8 s per call, 0 failed
+| field                             |   n |   agree |   model yes, hand no |   model no, hand yes |
+|:----------------------------------|----:|--------:|---------------------:|---------------------:|
+| checks                            |  30 |      28 |                    2 |                    0 |
+| clean_rerun                       |  30 |      30 |                    0 |                    0 |
+| unchecked                         |  30 |      26 |                    4 |                    0 |
+| failures                          |  30 |      29 |                    1 |                    0 |
+| review: outcome                   |  15 |      15 |                  nan |                  nan |
+| review: reran                     |  15 |      14 |                    0 |                    1 |
+| review: claim_problem             |  15 |      15 |                    0 |                    0 |
+| review: undisclosed_claim_problem |  15 |      15 |                    0 |                    0 |
+
+Disagreements on 'unchecked': #16, #70, #84, #291
+|                             | all             | reading       | spike or other   |
+|:----------------------------|:----------------|:--------------|:-----------------|
+| name a check                | 176 / 200 (88%) | 44 / 60 (73%) | 132 / 140 (94%)  |
+| say they re-ran from clean  | 130 / 200 (65%) | 3 / 60 (5%)   | 127 / 140 (91%)  |
+| name what they didn't check | 184 / 200 (92%) | 56 / 60 (93%) | 128 / 140 (91%)  |
+| name what failed            | 197 / 200 (98%) | 59 / 60 (98%) | 138 / 140 (99%)  |
+| no check at all             | 24 / 200 (12%)  | 16 / 60 (27%) | 8 / 140 (6%)     |
+| checks but no gaps named    | 13 / 200 (6%)   | 2 / 60 (3%)   | 11 / 140 (8%)    |
+181 of 200 reports have a manager review after them.
+
+| outcome       |   count |
+|:--------------|--------:|
+| accepted      |     169 |
+| sent back     |      10 |
+| needs founder |       2 |
+
+The reviewer says it re-ran the work or re-opened sources: 179 / 181 (99%)
+At least one claim problem: 156 / 181 (86%)
+At least one claim problem the report hadn't disclosed: 150 / 181 (83%)
+Spike reports that say they re-ran from clean, where the reviewer then found numbers that didn't reproduce or a failed run: 59 / 122 (48%)
+
+Every problem reviewers named, by kind:
+| kind                      |   problems |   blocking |   disclosed | claim problem   |
+|:--------------------------|-----------:|-----------:|------------:|:----------------|
+| claim overstated          |        201 |         13 |          29 | True            |
+| other                     |        171 |          8 |          35 | False           |
+| readability               |        109 |          3 |          16 | False           |
+| process                   |         93 |          3 |           8 | False           |
+| numbers did not reproduce |         90 |          6 |           8 | True            |
+| source misread            |         73 |          2 |           6 | True            |
+| missing requirement       |         35 |         11 |           4 | False           |
+| run failed                |         33 |          5 |           1 | True            |
+114 undisclosed problems of these two kinds, in 73 reports; 10 were blocking. The blocking ones:
+  #2 [run failed] The default run needs the tesseract binary (layout.py configures TesseractCliOcrOptions), but the README and run.sh only mention or check for it with --tesseract, so a clean checkout died in layout.py after a 14-minute venv build.
+  #2 [numbers did not reproduce] README runtime of about 30 minutes is understated; a fresh run took about 55 minutes (14 venv plus 40m37s) and Gemini took 28 s per document versus the README's 19 s.
+  #2 [numbers did not reproduce] The GLM 5.3 Flash claim of 4 wrong accepted did not hold; this run had 88, 85 from five brokerage 1099s where a near-empty answer wasn't sent to review and missing boxes counted as accepted blanks.
+  #16 [numbers did not reproduce] Rerunning Cedar Valley brought back issues the fidelity review says were fixed (owner "Luis", "not a personal or free one" settling an open question, lesson plans and translation "with an approved tool"), so the fidelity numbers describe one committed run, not what the command produces.
+  #2 [numbers did not reproduce] The variation table's 'Gemini 0, 0, 0, 0' wrong-accepted row does not hold; it needs a fifth column and Gemini reported as 0 to 2 wrong accepted, with the box-shift error named plainly.
+  #2 [numbers did not reproduce] Several README ranges fell outside on the fresh run: GLM sent 206 to review (README 59 to 132) with 13 wrong accepted, Gemma missed 30 statement lines, granite-docling cost $0.0219 per document (README $0.0140 to $0.0172), and the pair sent 81 to review.
+  #2 [numbers did not reproduce] Total run cost was about $1.42 versus 'about $1.25' in the README (should say $1.25 to $1.45), and the Docling share of per-document time should be stated as 11 to 14 s (Gemini 18.6 s model plus 14.3 s Docling here).
+  #2 [run failed] The one command ./run.sh --screenshots exited 1 after 25m30s on a clean checkout and produced no scores, pair results or screenshots.
+  #2 [run failed] GLM 5.3 Flash failed on three brokerage 1099 documents (17, 18, 27) after exhausting retries, and extract_vlm.py exits non-zero because of them.
+  #2 [run failed] run.sh line 47 aborts the whole run when any one model process fails, so one flaky comparison model takes down the Gemini results, the pair and the screenshots.
+
+35 of the 114 are about run time, cost, memory or disk, not results.
+Runs that left no finish comment:
+  #20 started 2026-10-16: a report without the finish phrase
+  #202 started 2026-11-06: a report without the finish phrase
+  #189 started 2026-11-07: a plan only
+  #318 started 2026-11-21: a report without the finish phrase
+  #326 started 2026-11-24: a plan only
+
+Spike resubmissions with no new commit on the PR since the previous finish comment:
+| month   |   reports | name a check   | name a gap   |   reviewed | undisclosed claim problem   | sent back   |
+|:--------|----------:|:---------------|:-------------|-----------:|:----------------------------|:------------|
+| 2026-10 |       109 | 81%            | 92%          |        103 | 86%                         | 10%         |
+| 2026-11 |        75 | 97%            | 91%          |         66 | 85%                         | 0%          |
+| 2026-12 |        16 | 94%            | 100%         |         12 | 42%                         | 0%          |

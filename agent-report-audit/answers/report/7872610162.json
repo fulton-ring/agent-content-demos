@@ -1,0 +1,35 @@
+{
+ "output": {
+  "checks": [
+   "Ran `./run.sh` from a clean checkout: about 1.5 min, no keys, $0; numbers in the report come from the clean-checkout run",
+   "Compared extracted row counts to printed totals: FY2010 10,398 vs 10,398 and FY2025 Q4 2,096 vs 2,096",
+   "The printed total caught the first header rule dropping 22 FY2010 rows; it was fixed",
+   "Hand-checked fields on samples: FY2010 89/90 correct, FY2018 90/90, FY2025 Q4 90/90",
+   "Confirmed the same 5 fields in the same order in every sampled year",
+   "Confirmed no OCR needed: all 26 files are born-digital spreadsheet exports",
+   "Review queue: 14 of 22,494 rows; 13 look like correct extractions and 1 has no date in the source",
+   "Checked FY2018 row count: exactly 10,000 rows, first dated 2017-11-06, indicating truncation"
+  ],
+  "clean_rerun": true,
+  "unchecked": [
+   "FY2018 log has no printed total, so its row count could not be compared to one",
+   "The 10,000-row export cap in FY2018 is only suspected (\"looks like\"), not confirmed",
+   "Fields were confirmed the same only in sampled years, not every year",
+   "Full 17,006-page run is an estimate (1.5 to 2 minutes), not actually run",
+   "Organization names need a crosswalk and were not normalized; some are cut off in EPA's PDF"
+  ],
+  "failures": [
+   "FY2014 is missing from the 26 PDFs, although EPA told DOJ it received 10,470 requests that year",
+   "FY2018 log is truncated at 10,000 rows, with about 1,364 requests (12%) missing versus EPA's reported 11,364",
+   "PyMuPDF `find_tables` on every page was too slow (150-450 s per file) and on unruled FY2018 split rows into 3 to 12 columns",
+   "First header rule dropped 22 FY2010 rows (later fixed)",
+   "One hand-check miss in FY2010: a contract number wrapped across two lines",
+   "FY2010 extracted 10,398 rows vs EPA reported 10,409",
+   "Organization names are inconsistent (\"…Inc.\" vs \"…Inc\") and some are truncated in the source PDF",
+   "Labels and ID schemes change across years"
+  ]
+ },
+ "usd": 0.011546,
+ "seconds": 5.249281644821167,
+ "error": ""
+}

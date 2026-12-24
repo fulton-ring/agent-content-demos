@@ -1,0 +1,29 @@
+{
+ "output": {
+  "checks": [
+   "The notebook checks that every answer was served by Crusoe.",
+   "Sent a 1700 × 2200 page with image budgets of 70 and 1120 to Crusoe, Novita, Parasail, DeepInfra, CoreWeave, SiliconFlow and Chutes and compared prompt sizes; every host reported about 290 tokens either way.",
+   "Ran `./run.sh --gemma-google` from a clean clone of the branch, reusing the saved model answers; it reproduced the table exactly.",
+   "`ruff` and `ty` pass.",
+   "Ran a burst test on Novita, which returned 429 on every call."
+  ],
+  "clean_rerun": true,
+  "unchecked": [
+   "Whether a higher image token budget would help Gemma keep the box grid apart was not tested; it needs a self-hosted vLLM (e.g. on Modal), and no separate issue has been filed.",
+   "Model time per document (36 to 50 s) is not comparable with the earlier table.",
+   "The conclusion that the F belongs to the model holds only as far as these settings can show."
+  ],
+  "failures": [
+   "The image budget could not be raised: OpenRouter has no parameter for max_soft_tokens, and all seven hosts tested ignore it, so every Gemma run saw a K-1 page at about 700 × 900 px.",
+   "Gemma 4 31B does not move out of F with Google's settings: wrong but accepted is 227 to 238, inside the 197 to 278 range of runs 1 to 11.",
+   "It gets more values right but sends fewer to review, so just as many wrong values get through.",
+   "Errors on the three real K-1s and their scans are layout errors, with digits in the wrong box (box 20 rows in 13 and 14, box 16 in 4 and 5, box 10 in 11).",
+   "Novita returned 429 on every call in a burst test, so Crusoe was picked.",
+   "Crusoe refused 69 calls with 429; they were not charged and were retried.",
+   "Gemma hit its 8,000-token output limit 3 times and finished after retries."
+  ]
+ },
+ "usd": 0.011066,
+ "seconds": 3.842639446258545,
+ "error": ""
+}

@@ -1,0 +1,35 @@
+{
+ "output": {
+  "checks": [
+   "The numbers come from one clean run of ./run.sh, which downloads the inputs, runs each hazard's final pipeline, and scores it against FEMA's published county values",
+   "Scored rebuilt values against FEMA's published county values (answer key: NRI Future Risk Master Datasheet) on 3,108 CONUS counties, with 896 in 12 held-out states",
+   "Compared training-state scores with held-out scores: within 0.01-0.03 log error, so the rebuilds don't match only because they were fit to training states",
+   "Tract EAL sums to county EAL to within 5e-10, and tract PAL sums back to county PAL exactly",
+   "Compared the roll-up implied multiplier with the area-weighted county HM: median 3% difference, 21.6% at most",
+   "Wildfire simpler log-log specification from a Claude Code subagent scored on held-out states: 0.027 log error, Pearson 0.993"
+  ],
+  "clean_rerun": true,
+  "unchecked": [
+   "Why N99 extreme heat comes out about 0.4x FEMA's value in Oklahoma and northeast Texas was never found; the likely cause (how FEMA applied its 298 K heat-index filter) is not confirmed",
+   "The simpler wildfire specification drops FEMA's documented fuel controls, so it is reported in the README but not swapped in",
+   "Hurricane wind not attempted (ARA data only available on request from FEMA)",
+   "Coastal flooding not attempted",
+   "LOCA2 heat not attempted (9-22 GB files per scenario)",
+   "Alaska, Hawaii and the territories not attempted",
+   "ZIP or property level resolution isn't supported by this data (bounded by the 25 km NEX grid)"
+  ],
+  "failures": [
+   "Extreme heat (NEX) is only a partial match: N99 same-bin agreement 83-87%, Pearson 0.68-0.78, median rebuilt/published ~0.75; N95 median ~0.88",
+   "N99 comes out about 0.4x FEMA's value in Oklahoma and northeast Texas, cause not found",
+   "Prime Agent wasn't used because its installer was blocked by the session's sandbox; the loop was built with Pydantic AI instead",
+   "Modal was unreachable because it needs gRPC, which the proxy doesn't carry",
+   "The answer-key guard wrongly rejected one wildfire round; it has been fixed and that run's log is kept",
+   "Two kept pipelines needed a person to tidy them for dead code and type errors",
+   "Heat stalled for four rounds; the nudge of adding tasmax and a note collapsed the agents' diversity, all three chased the same idea and later submitted identical code (harness now skips duplicate code)",
+   "Tract-level multiplier differs from the area-weighted county HM by a median 3% (21.6% at most)"
+  ]
+ },
+ "usd": 0.013866,
+ "seconds": 5.983809232711792,
+ "error": ""
+}

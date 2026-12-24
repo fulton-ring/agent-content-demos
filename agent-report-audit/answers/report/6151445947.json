@@ -1,0 +1,30 @@
+{
+ "output": {
+  "checks": [
+   "Before exporting, checked that the db_datareader login can't write; SQL Server refused the UPDATE.",
+   "Row fingerprints match for every table across source, DuckDB and Parquet (18 tables, 58,888 rows).",
+   "Trial balance by period reconciled source vs archive: 990 rows, 3,960 values, 20 differences all from the planted journal entry JE 13179, which the reconciliation found and named by itself.",
+   "AR and AP historical aging reconciled at all 45 period ends: 0 differences across 18,620 values; both tie to GL control accounts at every period end.",
+   "Customer and vendor history reconciled: 0 differences.",
+   "Ran the whole pipeline in a clean-checkout run (./run.sh) and reported numbers from it.",
+   "Auditor queries answered from the archive alone after the SQL Server container was removed; sample outputs saved in results/samples/."
+  ],
+  "clean_rerun": true,
+  "unchecked": [
+   "Not a real GP install; the source 'reports' are SQL against the tables GP's reports read, not GP's own reports.",
+   "NAV isn't covered.",
+   "Only GL, RM and PM modules included; inventory, SOP, POP, payroll, fixed assets, attachments, notes and custom tables not covered.",
+   "Scale beyond about 60k rows wasn't measured.",
+   "No licence term found that allows publishing Fabrikam or CRONUS; whether a generated BC demo-tool database is covered by the MIT AL source is unclear.",
+   "None of the partner pages read mention reconciling the archive against GP's reports."
+  ],
+  "failures": [
+   "20 trial balance differences between source and archive, all from the deliberately planted journal entry JE 13179 that is in GL20000 but missing from GL10110.",
+   "The aging comparison runs the same logic in two engines, so it proves the copy, not GP's HATB logic.",
+   "Did not use Fabrikam or CRONUS because no licence term allowed publishing them."
+  ]
+ },
+ "usd": 0.010576,
+ "seconds": 5.829433917999268,
+ "error": ""
+}

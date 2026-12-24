@@ -1,0 +1,28 @@
+{
+ "output": {
+  "checks": [
+   "Run on the old code's saved model answers from a run this morning, the notebook gives identical results: every value, status, review reason and metric, for all five models and the pair",
+   "Both versions make the same 30 documents, page for page, with identical answer keys",
+   "Clean run from a fresh clone following only the README, at a277a44: 26 minutes, $1.36, exit 0",
+   "Gemini on the held-out set: 299 accepted, all right, 11 to review, as in the PR's runs without the misread",
+   "`ruff check`, `ruff format --check`, `ty check` and `marimo check` all pass with no findings"
+  ],
+  "clean_rerun": true,
+  "unchecked": [
+   "The OCR path wasn't run by the old code today, so it wasn't compared",
+   "Did not find more cuts that leave the findings unchanged, so the ~1,000 Python line budget was not met",
+   "No fix for GLM 5.3 Flash naming the wrong form, since a fix would add scope"
+  ],
+  "failures": [
+   "Python line budget missed: 1,933 lines versus the issue's budget of about 1,000",
+   "The first clean run failed at the screenshot step: sync Playwright can't run inside marimo's event loop, so it was switched to the async API",
+   "The first clean run showed Gemini at 38 s a document because rendering pages blocked the event loop shared by all five models; pages are now rendered once before any model runs",
+   "GLM 5.3 Flash names the wrong form when Docling can't tell a scan's form: the same 7 made-up 1120-S and 1041 scans were misnamed in all three runs, giving 66, 66 and 70 wrong accepted values, and in the last run it also named the Blackstone office scan 'Form 1041', adding 44",
+   "The earlier Tesseract pipelines (extract.py and the second-read mode of extract_vlm.py) were removed",
+   "granite-docling can't read these forms"
+  ]
+ },
+ "usd": 0.011138,
+ "seconds": 4.008062839508057,
+ "error": ""
+}

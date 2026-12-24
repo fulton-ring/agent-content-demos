@@ -1,0 +1,32 @@
+{
+ "output": {
+  "checks": [
+   "Hand-checked a random sample of 60 near-homes change areas using chips (NAIP before/after plus late-2024 Sentinel-2): housing 18, industry 14, farm 8, commercial 7, cleared 6, forestry 4, ponds 2, other 1.",
+   "Checked whether the 16 industry areas had a TRI or RMP facility within 300 m: 15 of 16 had none.",
+   "Computed recall of the change map against new TRI and RMP registrations (TRI 11 of 112, RMP 4 of 40; near homes 9 of 97 and 1 of 34) and against a control of older, still active facilities (4% and 3%).",
+   "Examined 30 sampled new registrations near homes for new construction: 3 show new construction, 20 sit in plants already there in 2018, 6 on a road or levee with no plant, 1 unclear.",
+   "Evaluated the optional classifier: AUC 0.61, with its top 30 being 25 new subdivisions.",
+   "Re-ran from a clean checkout following only the README: took 23 min (about 11 for the EJ build, 12 for the notebook), downloaded about 6.5 GB, and every result matched the development run."
+  ],
+  "clean_rerun": true,
+  "unchecked": [
+   "A 2016/2017 baseline (might catch sites cleared in 2018) was not tested.",
+   "10 m pixels were not tested.",
+   "Other thresholds were not tested.",
+   "A classifier trained on labelled change was not tested.",
+   "The hand-check labels are the worker agent's own judgment from photos; the run regenerates all 117 chips into outputs/chips/ for checking."
+  ],
+  "failures": [
+   "The change map missed all 3 real builds among the 30 sampled new registrations near homes: Entergy Lake Charles Power Station (lowest cosine 0.72, likely because the site was cleared during 2018), ONEOK Mont Belvieu fractionator (already under construction in 2018, 0.82), and Gulf Coast Ammonia (built on an already graded lot, only 2 changed pixels).",
+   "Low recall against new registered facilities: TRI new 10% and RMP new 10%, near homes 9 of 97 and 1 of 34; control recall was 4% and 3%.",
+   "The optional one-class 'looks like existing heavy industry' classifier failed with AUC 0.61, and its top 30 were 25 new subdivisions.",
+   "All 16 industry areas found were warehouses, yards or industrial-park buildings with no plants, tank farms or terminals; 15 of 16 have no TRI or RMP facility within 300 m, so mostly not hazardous industry.",
+   "The first run ran out of memory holding three tiles' float vectors at once (fixed by working in strips).",
+   "Planetary Computer tokens expired after an hour mid-run (fixed by a fresh token per chip).",
+   "HIFLD's TRI create dates include bulk loads, so first-report years were taken from EPA's yearly files instead."
+  ]
+ },
+ "usd": 0.013854,
+ "seconds": 5.741205215454102,
+ "error": ""
+}

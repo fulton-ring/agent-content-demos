@@ -1,0 +1,28 @@
+{
+ "output": {
+  "checks": [
+   "Ran ./run.sh on a clean clone with no API key; produced the reported numbers",
+   "Samples lost without review: 0 of 143; #223's 3 lost pages are covered, as both models listed every sample (3, 2 and 4)",
+   "Accepted values scored against the results table: 0 wrong of 357 accepted (95% interval 0% to 1.06%), out of 409 scored; Gemini alone 0 wrong, 0 missing; Mistral alone 0 wrong, 22 missing",
+   "Compared each model's sample count to the text layer's exact count of sample markers: Gemini matched on 57 of 57 pages, Mistral on 52; the count check caught all 5 Mistral mismatches",
+   "Used the text layer to settle the answer key with no hand checks; the table differed from the page on 9 values (8 on one Welsh page from May 2019, 1 chromium unit mismatch µg/L vs mg/L)",
+   "Checked that fixing the Q18 parser bug changed no accepted value, because all 28 affected fields were already in review; PacifiCorp numbers unchanged"
+  ],
+  "clean_rerun": true,
+  "unchecked": [
+   "Scanned multi-sample pages are untested; none of AEP's lab pages are scanned",
+   "Using a scanned custody form to check a job's total is untested; it could not check a page's count, and a model would have to read it first",
+   "Tests cover born-digital pages at one utility only"
+  ],
+  "failures": [
+   "AEP's labs sometimes print a code like Q18 where a value would be, and the parser read it as 18 mg/L; this was fixed",
+   "The fix moved #223's AEP review counts from 29 of 1,108 fields to 57 of 1,109, with one extra field from reading 'Residue, Filterable, TDS' as TDS",
+   "Mistral split each sample at a section heading on 5 pages, giving wrong counts (caught by the count check)",
+   "Mistral alone left 22 values missing",
+   "Table differed from the page on 9 values"
+  ]
+ },
+ "usd": 0.010378,
+ "seconds": 4.418856859207153,
+ "error": ""
+}

@@ -1,0 +1,33 @@
+{
+ "output": {
+  "checks": [
+   "Clean run from a fresh clone (9 min, $2.07 in model calls)",
+   "Adjudicated 69 fields by looking at each scan, recorded in adjudications.json with a kind and a note (done by the worker, not a person)",
+   "Scored the models against SOI as published without checking scans (2.04% and 3.10%) and compared with scan-checked error rates (0.66% and 1.77%)",
+   "Found three amount-reading bugs (cents, cents without a point, `(2,390.)`) by checking the scans",
+   "Both models flagged the 2 pages that weren't page 1",
+   "No page went unanswered across the 185 pages"
+  ],
+  "clean_rerun": true,
+  "unchecked": [
+   "Reviewer accuracy is not measured",
+   "Review time is not measured; the 30 s per reviewed field at $40/h is assumed",
+   "Adjudication was done by the worker, not by a person"
+  ],
+  "failures": [
+   "33 of 220 scans (15%) failed to download because ProPublica lists no image for the period",
+   "2 downloaded pages weren't page 1 and were dropped",
+   "9 wrong values are accepted by the disagreement rule (0.23%)",
+   "7 of the 9 accepted errors are IRS clerks' handwritten corrections to the EIN or tax year; both models read the typed value and agreed, so the rule can't see them",
+   "Of the other two accepted errors, one is a line-16 value both models read as line 17 and one is an ambiguous handwritten digit",
+   "The first frozen schema asked for YYYYMM in a field described as 'exactly as printed', so it was fixed and everything re-read",
+   "Three amount-reading bugs (cents, cents without a point, `(2,390.)`) were found",
+   "Counts move by a few between runs: an earlier run had Gemini at 0.93% and 10 accepted wrong",
+   "Each model's own confidence catches only 0 and 8 errors at the same 78-field budget",
+   "SOI differs from the scan on 1.4% of fields (43 edits and 13 typos)"
+  ]
+ },
+ "usd": 0.010102,
+ "seconds": 4.2409727573394775,
+ "error": ""
+}

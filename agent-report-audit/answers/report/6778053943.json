@@ -1,0 +1,33 @@
+{
+ "output": {
+  "checks": [
+   "All numbers come from a clean-checkout run following the README (12 min)",
+   "tippecanoe build of all eight layers (138 MB PMTiles) compared with HIFLD Next's published 137 MB and found to match",
+   "Ran the update path by changing hospitals (one removal, one bed-count edit), rebuilding in 1.5 s and publishing it two ways, observing behavior behind plain bucket, whole-object CDN and range-slice CDN",
+   "Measured first map view of lower 48 from HIFLD Next's bucket: 3.3 MB in 73 range requests (2.4% of files), idle in 7.7 s; screenshot committed",
+   "Compared tippecanoe and GDAL's PMTiles driver on three layers built both ways: GDAL 7x slower, files 1.7x size",
+   "Reloaded with a warm Chrome cache in every setup and observed 1-2 'Failed to fetch' errors on unchanged layers"
+  ],
+  "clean_rerun": true,
+  "unchecked": [
+   "Upload time of the 2 MB file (about 0.3 s) is an estimate at an assumed 50 Mbit/s because no writable bucket was available",
+   "No real bucket or CDN was used; the CDNs are nginx stand-ins and slice size was scaled to 128 kB to fit the 2 MB test file",
+   "Hugging Face bucket cost not priced",
+   "Cause of the 'Failed to fetch' errors on reload is unexplained",
+   "'Most used' ranking is a proxy based on ArcGIS Online views, not HIFLD Next traffic since no usage counts exist",
+   "By default GDAL builds only three layers; building all eight takes about 33 min (PMTILES_GDAL_ALL=1)"
+  ],
+  "failures": [
+   "Overwrite in place behind a whole-object CDN: stale data for everyone until cache expires or is purged",
+   "Overwrite in place behind a range-slice CDN: layer breaks for everyone, new visitors included, until cache expires (13 tile errors per view), because the CDN holds slices of two files under one URL and nginx drops requests on ETag mismatch",
+   "Reloading with a warm Chrome cache gave 1-2 'Failed to fetch' errors on unchanged layers in every setup",
+   "GDAL's PMTiles driver was 7x slower and made files 1.7x larger; building all eight took about 33 min",
+   "Each file's tile layer is named after a temporary build file, so a map must read the layer name from the archive",
+   "A CDN cuts the bill safely only if every version gets a new URL",
+   "Renamed one cost-row label in committed outputs after the run to match the notebook (no numbers changed)"
+  ]
+ },
+ "usd": 0.01324,
+ "seconds": 6.0855937004089355,
+ "error": ""
+}

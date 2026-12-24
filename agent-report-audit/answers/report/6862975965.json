@@ -1,0 +1,33 @@
+{
+ "output": {
+  "checks": [
+   "Ran from a clean checkout: about 12 minutes via run.sh; the reported numbers are from the clean-checkout run",
+   "Used GeoParquet via DuckDB as the answer key and compared the same 21 SQL questions over the PMTiles at the top zoom and 2 and 4 zooms below, in raw, clipped, and merged-by-id modes",
+   "Compared tile feature ids against OBJECTID and GeoParquet row order: on 7/7 layers it matches neither",
+   "Checked that all tile features have a feature id",
+   "Checked validity of territory polygons in the GeoParquet: 254/2,931 are invalid; WAPA area is 1,829,047 km² by ST_Area vs 1,516,903 km² after ST_MakeValid"
+  ],
+  "clean_rerun": true,
+  "unchecked": [
+   "The optional agent step was skipped",
+   "vgi-mvt itself was not run; its raw/clip/merge modes were reproduced with pmtiles + mapbox-vector-tile, and the custom merge does not glue id-less pieces",
+   "The tile side uses a pure-Python decoder, so tile timings are not representative of vgi-mvt",
+   "Layers keyed by a string or with no key would need an integer key first; --use-attribute-for-id=OBJECTID is only said to fix integer keys, not shown to work"
+  ],
+  "failures": [
+   "vgi-mvt couldn't be installed because its worker installs from GitHub, which the sandbox policy blocked",
+   "Raw tiles within 1% on only 7/21 questions (all proximity, 0/14 totals); two zooms down 10/21; four zooms down 6/21",
+   "Raw tile error on the 13 numeric totals ranged from -99.9% to +640.6%; raw tiles overcount points by about 7%, 345 kV lines by 44%, and Texas counties come back as 1,881 rows for 254",
+   "Two zooms down, point counts are short by 80–95% with --drop-densest-as-needed",
+   "Merged at the top zoom, one miss: the largest territory's area (-8.5%); four zooms down merged error reaches -97.6%",
+   "803 transmission lines (2–71 m long) are missing from the tiles even at the top zoom",
+   "Tile feature id matches neither OBJECTID nor GeoParquet row order on 7/7 layers; it is a build number and not stable across versions",
+   "HIFLD Next has no substations layer, so the substation question became power plants",
+   "The tile and GeoParquet files of the same version have different columns (hospital tiles ID vs GeoParquet source_ID; three fire-station columns missing from the tiles)",
+   "For totals, tiles were much slower (38.7 s vs 0.31 s) and read more bytes (6.93 vs 28.42 MB reported as medians); for attribute counts GeoParquet read far fewer bytes than tiles"
+  ]
+ },
+ "usd": 0.013304,
+ "seconds": 5.894091606140137,
+ "error": ""
+}

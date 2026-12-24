@@ -1,0 +1,28 @@
+{
+ "output": {
+  "checks": [
+   "Ran `./run.sh` from a fresh clone of the branch with a warm cache; every committed table comes from that run",
+   "RAFT tables were identical across two runs",
+   "Ruff, ty, marimo check and pytest are clean",
+   "Cross-check of the RAFT route against our layer's late-century range (inside our Knutson range in 88% of counties; Spearman 0.06)",
+   "Historical comparison of RAFT near-land storm counts and Cat 1+/Cat 3+ rates against observed (IBTrACS) values",
+   "Late-century storm count change agrees with Balaguru et al."
+  ],
+  "clean_rerun": true,
+  "unchecked": [
+   "Only every second storm gets wind fields (25,000 per climate); running all 50,000 was not done and would roughly double the 90 minutes"
+  ],
+  "failures": [
+   "RAFT can't give a late-century multiplier: its winds near land span only about 19–45 kt, any bias correction turns a few knots into a whole category, so the answer comes from the correction and the eight GCMs disagree on the sign",
+   "Lifetime-peak quantile mapping (the issue's example) leaves almost no hurricanes near land because RAFT's peaks happen over the open ocean; raw Cat 1+ near land is 0 and peak-mapped only 0.1–0.8 vs observed 1.3",
+   "RAFT holds genesis fixed in both periods, so it carries no change in how many storms form",
+   "Cat 1+ near land in late century is down in 6 of 8 GCMs; median county ratio ranges from 0.04 (CanESM5) to 0.78 (GFDL-CM4), ensemble 0.34",
+   "Held-out same bin coverage is 69% as documented and 78% as 1 + r, versus 95% for constant 2",
+   "Spearman correlation with our layer is only 0.06",
+   "Parent's late-century higher central multiplier rounds to 1.14 instead of 1.15 (1.146 → 1.144), attributed to CLIMADA perturbed-track noise; README and notebook now say 1.14"
+  ]
+ },
+ "usd": 0.010982,
+ "seconds": 4.927064895629883,
+ "error": ""
+}

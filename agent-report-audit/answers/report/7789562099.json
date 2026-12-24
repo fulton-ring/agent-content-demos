@@ -1,0 +1,30 @@
+{
+ "output": {
+  "checks": [
+   "Clean-checkout run on 2026-12-16; a second run an hour later matched (the Wayback Availability leak count was 39 instead of 41 in the second run)",
+   "Every timestamp is checked against as_of before the agent sees it",
+   "Known-answer questions: date-locked search gave the as-of answer for 10/10, with 0 results dated after the date",
+   "Coverage measured: fetch found a capture on or before the date for 63/75 URL x date pairs; median lookup 1.15 s, p90 4.4 s",
+   "Leak trap measured: closest-capture APIs returned a capture after the date for 41/75 (Wayback Availability) and 40/75 (Arquivo.pt closest=) pairs",
+   "Search latency measured: median 2.3 s, max 3.9 s"
+  ],
+  "clean_rerun": true,
+  "unchecked": [
+   "web.archive.org (IA CDX) was not measured because connections were reset from the cloud sandbox",
+   "index.commoncrawl.org was not measured because connections were reset from the cloud sandbox",
+   "No LLM agent was run",
+   "Date-locking retrieval does not stop a model recalling later facts from its weights"
+  ],
+  "failures": [
+   "web.archive.org (IA CDX) and index.commoncrawl.org reset every connection from the cloud sandbox; split off as #343",
+   "Six Arquivo.pt newest-first lookups on busy home pages timed out",
+   "Arquivo.pt results vary run to run, and its index favours Portuguese sites",
+   "fetch found no capture on or before the date for 12 of 75 pairs (only 5/15 URLs in 2008)",
+   "Locked and recent answers differed for only 5/10; in the other 5, recent pages still mention the old office-holder more, a limit of the simple mention-counting reader",
+   "Closest-capture APIs leaked post-date captures for 41/75 (Wayback Availability) and 40/75 (Arquivo.pt closest=) pairs"
+  ]
+ },
+ "usd": 0.0096,
+ "seconds": 4.204881906509399,
+ "error": ""
+}

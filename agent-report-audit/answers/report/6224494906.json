@@ -1,0 +1,32 @@
+{
+ "output": {
+  "checks": [
+   "Numbers reported on held-out states from a clean-checkout run",
+   "Scored each route with #15's metrics and held-out states",
+   "Compared modelled EAL against NRI v1.20 hurricane EAL: Spearman 0.76 (historical, 2,184 counties) and 0.92 (STORM, 1,450 counties)",
+   "Compared route outputs against FEMA's published HRCN multipliers (same-bin share, log error, rank correlation) and against a constant-2 and no-change baseline",
+   "Compared ARA Figure 1 through FEMA's Eq. 11 (1.06–1.23 by region) against FEMA's published 1.99–2.04 for the same regions",
+   "Measured run-to-run noise of CLIMADA perturbed tracks: moves historical-route scores by ≤0.9 points of same-bin share",
+   "Timed the run: 4,398 s from an empty cache on 4 cores, about a minute with event sets cached"
+  ],
+  "clean_rerun": true,
+  "unchecked": [
+   "What produces FEMA's level of 2 is not public, so it could not be confirmed; the +1 reading is a fit, not proof",
+   "Late-century tracks from RAFT (13 GB, needs bias correction) were split off as #24 and not done",
+   "Card's Evidence and Verdict left to the manager and not changed"
+  ],
+  "failures": [
+   "Public inputs do not reproduce FEMA's published HRCN multipliers in any scenario; answer is no",
+   "No public projection comes near 2: Knutson/Jewson county medians +3% to +16%, STORM four-GCM mean median 1.25, ARA Figure 1 through Eq. 11 gives 1.06–1.23",
+   "HRCN as documented, max(1, ratio), gets 70.7–78.5% same bin and log error 0.57–0.79, worse than constant 2 (95–100%) or no change (66–71%)",
+   "Under max(1, 1 + ratio) reading, rank correlation with FEMA is −0.19 to 0.18 on every route, so the pattern between counties is not reproduced",
+   "Coverage: event sets put Cat 1 wind on 948 (historical) and 1,189 (STORM) counties versus FEMA's 1,579 from ARA's 500,000-year runs",
+   "CLIMADA workarounds needed: GDAL dependency overridden out, NumPy pinned below 2.4, NASA distance-to-coast raster blocked (403)",
+   "CLIMADA perturbed tracks are not exactly reproducible on a process pool",
+   "RAFT late-century tracks (13 GB, needs bias correction) split off as #24, left in Backlog"
+  ]
+ },
+ "usd": 0.013208,
+ "seconds": 5.6336445808410645,
+ "error": ""
+}

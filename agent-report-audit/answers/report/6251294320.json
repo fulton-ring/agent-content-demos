@@ -1,0 +1,31 @@
+{
+ "output": {
+  "checks": [
+   "`ruff check`, `ruff format --check`, `ty check` and `pytest` (3 tests) all pass.",
+   "A fresh clone of the branch, following only the README, ran `./run.sh` in 17 minutes with the inputs cached and reproduced every committed file in `results/` exactly.",
+   "Downloaded all inputs in this session; cache ends at 17 GB. The first half of NEX came through the old code and everything else through the new `data.py`, which wrote matching files.",
+   "Headline numbers from a full `run.sh` are unchanged for held-out states (mean of four scenarios).",
+   "`county_hm.csv` is identical: 3,108 counties × 28 columns, max difference 0.",
+   "All 32 kept pipelines and Claude Code runs score the same on held-out states.",
+   "Swarm summary matches: 126 proposals, $7.61.",
+   "Tracts match: 9,109 tracts, roll-up correlations 0.985 and 0.887.",
+   "Coastal recipe scores and what-if scenarios are identical.",
+   "Charleston summary is identical."
+  ],
+  "clean_rerun": true,
+  "unchecked": [
+   "LOCA2 county weights were not fixed to be exact, because fixing would change the LOCA2 numbers; left as is and suggested as a sub-issue."
+  ],
+  "failures": [
+   "Line budget missed: 3,293 Python lines after, over the ~1,000-line budget; getting under it would mean dropping analyses or the download code.",
+   "LOCA2 reads leaked memory: each 60-day read opened a remote file that was never closed, workers grew past 4 GB, and OOM hit at 7, 5 and then 4 workers. Fixed; workers now stay at about 1 GB.",
+   "LOCA2 reads bypassed the HTTPS proxy because fsspec's aiohttp session ignores `HTTPS_PROXY`; when direct connections started returning 503 mid-run, reads failed. Now use the proxy, and retries back off.",
+   "Found, not fixed: LOCA2 county weights are not exact. `area_weights` draws every grid as 0.25° boxes, so LOCA2's 1/16° cells are smoothed over about 25 km, contradicting the old README's claim of exact intersection.",
+   "The interactive `experiments.py` browser was cut.",
+   "The old `recipe_fit.csv` was dropped because `recipe_scores.csv` already summarizes it."
+  ]
+ },
+ "usd": 0.01298,
+ "seconds": 5.27684211730957,
+ "error": ""
+}

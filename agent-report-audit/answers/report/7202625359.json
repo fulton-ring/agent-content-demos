@@ -1,0 +1,29 @@
+{
+ "output": {
+  "checks": [
+   "Clean-checkout ./run.sh took 36 min, and outputs/ comes from that run",
+   "54/54 rewritten files have byte-identical rows",
+   "270/270 query answers match the published file",
+   "geoparquet-validator run: passes all 2.0 files except one with empty geometries; flags 2 of 6 published files for data issues",
+   "Reader compatibility tested: DuckDB 2.0.1, GeoPandas 1.2 and GDAL 3.13.3 open 2.0; DuckDB 1.3.2, GeoPandas 1.0.1/pyarrow 19, GDAL 3.10.3 and polars 2.2.0 fail",
+   "All files served from a local range-request server that logs bytes fetched"
+  ],
+  "clean_rerun": true,
+  "unchecked": [
+   "Did not look for a workaround for DuckDB 2.0.1 not pruning pyarrow-written 2.0 files"
+  ],
+  "failures": [
+   "DuckDB 2.0.1 doesn't prune pyarrow-written 2.0 files, because pyarrow writes the geo statistics but not the column's ordinary statistics block",
+   "GeoPandas-written 2.0 files get no pruning in the DuckDB ST_Intersects query (685 MB vs 723 MB published)",
+   "Hilbert sorting at the guide's 100k-row groups made reads worse; only 10k-row groups paid off",
+   "GeoPandas bbox= on 2.0 without bbox fetches fewer bytes but is slower (6.2 s vs 2.3 s summed)",
+   "DuckDB 1.3.2, GeoPandas 1.0.1/pyarrow 19, GDAL 3.10.3 and polars 2.2.0 fail to read 2.0 files",
+   "geoparquet-validator fails one 2.0 file with empty geometries and flags 2 of 6 published files for data issues",
+   "The gdal PyPI wheel won't build and pyogrio's GDAL has no Parquet driver, so GDAL runs in Docker",
+   "Catalog lists 6,130,593 features for NFHL water lines but the file has 84,431"
+  ]
+ },
+ "usd": 0.010838,
+ "seconds": 4.35277533531189,
+ "error": ""
+}

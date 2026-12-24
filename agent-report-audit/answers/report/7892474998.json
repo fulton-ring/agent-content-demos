@@ -1,0 +1,34 @@
+{
+ "output": {
+  "checks": [
+   "Ran `./run.sh` from a clean checkout in about 4 minutes at $0; every number in the report comes from that clean run",
+   "Checked each fiscal year's row count against EPA's annual reports to DOJ, finding 15,467 missing requests across 5 incomplete years; other years within 2% of the reported count",
+   "Compared printed log totals to held rows: 8 of 10 match exactly (FY2022 prints 6,677 vs 6,666 dated rows; FY2026 Q4 prints 1,868 vs 1,867)",
+   "Hand-checked new layouts (FY2019, FY2020, FY2024 Q2 onward; 10 random rows each, 120 rows): 719 of 720 fields right; readers worked from rendered pages without seeing the output; key fingerprinted in answer_key_full_run.csv",
+   "First hand-check comparison scored 717/720 and exposed a real bug (page title '3rd Quarter 2025 FOIA Log' leaked into 159 IDs and names), which was then fixed",
+   "Verified 98.8% of rows pass without review; 1,600 of 1,759 review rows are FY2019 dates printed as `#########`",
+   "Checked distinct IDs: 147,618 distinct among 147,772 rows, with 153 IDs appearing in two consecutive quarters",
+   "Confirmed no individual names appear in any committed file"
+  ],
+  "clean_rerun": true,
+  "unchecked": [
+   "Organizations outside the top 200 are normalized but not crosswalked",
+   "Renames and acquisitions are deliberately not merged",
+   "Topics aren't classified"
+  ],
+  "failures": [
+   "Notebook 2's parser found 0 rows in FY2009-12 because their header labels are centred; fixed",
+   "Notebook 2 misread dates in FY2017 and FY2019 and missed IDs wrapping across 2-3 lines (FY2019, FY2020, FY2022); fixed",
+   "Page title leaked into 159 IDs and names in the 3rd Quarter 2025 file; fixed",
+   "A 'centre-aligned' mode for FY2020 was dropped because FY2020 is bottom-aligned and long descriptions overprint the next row in the PDF itself, so those descriptions are garbled at the source",
+   "rapidfuzz token_set_ratio proposed every 'X environmental' pair as a merge; replaced with plain ratio plus a prefix rule",
+   "Notebook 1's regex missed FY2022's printed total because it is split over two lines; fixed",
+   "15,467 requests reported to DOJ are in no log: FY2014 no log (10,470), FY2017 missing 2,361, FY2018 missing 1,364 (exactly 10,000 rows), FY2024 missing 772, FY2025 missing 500",
+   "FY2022 printed total 6,677 vs 6,666 dated rows, and FY2026 Q4 printed 1,868 vs 1,867 held, which the report attributes to EPA's own totals",
+   "1 of 720 hand-checked fields was wrong"
+  ]
+ },
+ "usd": 0.014188,
+ "seconds": 6.200668811798096,
+ "error": ""
+}

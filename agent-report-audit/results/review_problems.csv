@@ -1,0 +1,806 @@
+comment_id,issue,kind,blocking,disclosed,summary
+6151191519,6,claim overstated,False,False,"README says counts tie 'across the three routes', but the recount runs the same function on the same student rows, so it checks sums and regrouping rather than an independent count."
+6151191519,6,other,False,False,"schedule/refresh.yml uploads the Pages artifact but has no actions/deploy-pages step or pages/id-token permissions, so it would not publish as written."
+6151191519,6,readability,False,False,README should state that chronic absence counts only students enrolled 10 or more days (pipeline/measures.py:15).
+6151191519,6,readability,False,False,README should note that the dashboard's program-hour bands leave out the totals-only site.
+6151445947,5,numbers did not reproduce,False,False,DuckDB archive size came out 7.1 MB on re-run versus 6.8 MB in the README and results/reconciliation.md; reviewer says to write 'about 7 MB'.
+6151445947,5,process,False,False,"run.sh has no cleanup trap, so if a step fails, set -e leaves the gp-history-source container running."
+6151445947,5,readability,False,False,The docstring in archive/export.py:5 names archive/manifest.json but the code writes build/manifest.json.
+6151445947,5,other,False,False,archive/export.py:312-318 treats any error from the test UPDATE as 'refused' instead of checking for the specific permission error.
+6184189121,2,run failed,True,False,"The default run needs the tesseract binary (layout.py configures TesseractCliOcrOptions), but the README and run.sh only mention or check for it with --tesseract, so a clean checkout died in layout.py after a 14-minute venv build."
+6184189121,2,numbers did not reproduce,True,False,README runtime of about 30 minutes is understated; a fresh run took about 55 minutes (14 venv plus 40m37s) and Gemini took 28 s per document versus the README's 19 s.
+6184189121,2,numbers did not reproduce,True,False,"The GLM 5.3 Flash claim of 4 wrong accepted did not hold; this run had 88, 85 from five brokerage 1099s where a near-empty answer wasn't sent to review and missing boxes counted as accepted blanks."
+6184189121,2,claim overstated,True,False,"The claim that every vision model reaching the statements read their lines correctly is false; Gemma 4 31B read 29 of 36 right and missed 10, e.g. Blackstone 20AG 3,213 vs 3,513."
+6184189121,2,other,True,False,"Cost accounting omits failures: extract_vlm.py records cost only for the successful attempt (dropping Gemma's 8 token-limit retries), a NaN Qwen cost is silently dropped from the average, and the pair cost prints as $nan per document."
+6184189121,2,claim overstated,True,False,"Open-model results vary run to run beyond the README's stated ranges (Qwen 3.8 27B 91 wrong accepted, Qwen3-VL 235B 13 vs 6, Gemini+Qwen pair 113 to review vs 78) and the variation isn't reported."
+6184189121,2,readability,True,False,"The issue title and body still describe a two-minute video though the founder replaced it with screenshots, and the Tesseract baseline appears only as earlier held-out numbers that the default run doesn't produce, which the results section doesn't say."
+6184189121,2,process,False,True,The worker never posted the 'Ready for review' line; the report notes it was marked by a founder.
+6198705495,16,missing requirement,True,False,"The Cedar Valley sample policy names no owner (""Not yet named""), so no one is accountable; the template should push the call to name one or the mock call should."
+6198705495,16,missing requirement,True,False,"Only the 8 Copilot pilot users have allowed uses; the other ~77 staff and 150 volunteers have none, so the policy is not usable as written and risks driving AI use underground."
+6198705495,16,other,True,True,"The sample has internal contradictions: Copilot allowed for thank-you letters despite no protected information (donor names), teaching-material labelling with no approved teacher tool, ""No other AI tools"" listed as a tool row, and a ""Needs approval first"" section that repeats the new-tools rule with 2 items instead of 3 to 5. The worker disclosed contradictions in general (e.g. Bright Futures) but not these Cedar Valley ones."
+6198705495,16,numbers did not reproduce,True,False,"Rerunning Cedar Valley brought back issues the fidelity review says were fixed (owner ""Luis"", ""not a personal or free one"" settling an open question, lesson plans and translation ""with an approved tool""), so the fidelity numbers describe one committed run, not what the command produces."
+6198705495,16,claim overstated,True,False,"The README (:19, :98) presents the fidelity results as if they describe the command's output, without saying a separate Claude session reviewed one pinned run by hand and that reruns vary."
+6198705495,16,run failed,False,False,"published.py imports `requests`, which is not declared in pyproject.toml and only arrives transitively through tiktoken."
+6198705495,16,readability,False,False,"The README ""Run it"" section does not say up front that Chromium is needed or how to set CHROMIUM_PATH; Playwright 1.64 wanted a headless shell that wasn't installed."
+6198705495,16,numbers did not reproduce,False,False,"README:24 says ""four to eight model calls"" but retries make it at least 8; the reviewer's run made 10."
+6198705495,16,numbers did not reproduce,False,False,"The Bright Futures shorten-to-fit pass fired on the reviewer's run, but the README says no policy needed it on the final run; how often it fires is not reported."
+6198705495,16,source misread,False,False,"The README says 39% for written guidance in place where the NTEN/Bridgespan text says 38%, and the 57%/49% unsanctioned-use figures could not be found in the report text."
+6200044290,2,claim overstated,True,False,"Gemini 3.8 Flash let 2 wrong values through on the held-out scan 01-enviva-2018-k1-scan2b.pdf (a dash in box 5 read as 0 in box 4 at confidence 95), so README/PR claims that Gemini made no errors in four runs, was right on every value, and 'For a demo, Gemini alone is enough' are false; the held-out result is 297 right of 299 accepted, not all right."
+6200044290,2,numbers did not reproduce,True,False,"The variation table's 'Gemini 0, 0, 0, 0' wrong-accepted row does not hold; it needs a fifth column and Gemini reported as 0 to 2 wrong accepted, with the box-shift error named plainly."
+6200044290,2,numbers did not reproduce,True,False,"Several README ranges fell outside on the fresh run: GLM sent 206 to review (README 59 to 132) with 13 wrong accepted, Gemma missed 30 statement lines, granite-docling cost $0.0219 per document (README $0.0140 to $0.0172), and the pair sent 81 to review."
+6200044290,2,numbers did not reproduce,True,False,"Total run cost was about $1.42 versus 'about $1.25' in the README (should say $1.25 to $1.45), and the Docling share of per-document time should be stated as 11 to 14 s (Gemini 18.6 s model plus 14.3 s Docling here)."
+6200044290,2,process,False,False,PR body said 'Issue: #2' instead of 'Closes #2' so the merge would not close the issue; the reviewer already fixed it.
+6205860638,2,run failed,True,False,"The one command ./run.sh --screenshots exited 1 after 25m30s on a clean checkout and produced no scores, pair results or screenshots."
+6205860638,2,run failed,True,False,"GLM 5.3 Flash failed on three brokerage 1099 documents (17, 18, 27) after exhausting retries, and extract_vlm.py exits non-zero because of them."
+6205860638,2,run failed,True,False,"run.sh line 47 aborts the whole run when any one model process fails, so one flaky comparison model takes down the Gemini results, the pair and the screenshots."
+6205860638,2,run failed,False,False,"Gemma 4 31B repeatedly hit the 8000-token limit and took 250 to 485 s per document, and its log has no summary line because the script exited while it was still running."
+6205860638,2,missing requirement,True,False,"The README does not say that GLM can fail outright on the brokerage 1099s or that Gemma regularly hits the token limit, and gives no counts from a clean run."
+6206209463,16,numbers did not reproduce,False,False,"README line 30 says a full run costs about $0.80 and takes about 6 minutes, but all three runs (the worker's two and the reviewer's) came to about $1.00 and roughly 8 minutes of model time."
+6209913612,15,other,False,False,The LOCA2 heat numbers (99.7% / 1.000 / 0.009) could not be verified from a clean run because the historical reduction had not finished a single piece after 70 minutes.
+6209913612,15,claim overstated,True,False,"Held-out information reached the agents through coastal_flooding/program.md:62 (held-out correlation 0.28) and extreme_heat_loca2/program.md:40-41 (NEX runs low in Texas, a held-out state), contradicting README lines 116-117 that agents only see training-state scores; the reviewer asks for disclosure and softer wording, including that later briefs were written after seeing earlier held-out results."
+6209913612,15,missing requirement,True,False,"The Claude Code subagent comparison does not say whether anything stopped the subagents from reading the answer key or held-out scores in the cache, and the README must state this next to their results."
+6209913612,15,other,True,False,"sources/nex.py:57-66 uses an unbounded while True loop with requests.get(...).text and no status check, violating AGENTS.md code rules."
+6209913612,15,other,True,False,"sources/tide_gauges.py:98,118 uses a broad except Exception that swallows errors instead of catching a specific error or failing loudly."
+6209913612,15,other,True,False,inputs.py:53 has a module-level mutable _area_override that should be passed in instead.
+6209913612,15,other,True,False,scoring/metrics.py:24 has an unused hm_columns function that ignores its argument and should be removed.
+6209913612,15,other,True,False,"Return types are suppressed with # noqa: ANN201 in several files rather than written, and coastal_flooding/pipeline.py:24 saturate(days) has no type hints at all."
+6209913612,15,readability,True,False,The README does not state how long the LOCA2 step takes on a 4-core machine or clearly explain how it resumes from its cache after an interruption.
+6221267066,21,missing requirement,True,False,"Evidence against omits the Nashville drone plot (Philippi), a second adjudicated US case using open-source substation maps alongside in-person scouting; it needs to be added to Finds, related to the card, and stated in Evidence against and the Verdict."
+6221267066,21,source misread,True,False,"GTG-2002 is dated August 2025, not 2026, so 'the 2026 agent-run campaigns' is wrong."
+6221267066,21,claim overstated,True,False,"Saying 'none' of the campaigns used public infrastructure data and that 'agents found victims' overstates the sources: the GTG-2002 report names unspecified open source intelligence tools, and Gambit says some targets were picked by hand or by other means and chosen by the operator."
+6221267066,21,claim overstated,True,False,"The HIFLD Open removal reason ('no longer a priority for their mission') rests on a blog's paraphrase rather than a DHS statement, so it needs a DHS or NAPSG citation or should be marked secondary and not called 'Strong'."
+6221267066,21,missing requirement,True,False,"FGDC 2005's own list of sensitive information (relative importance of a feature to a larger system, interdependencies) is not cited, though it directly supports putting derived criticality analysis behind a vetted tier."
+6221267066,21,missing requirement,True,False,"FERC Order 833's other side is missing: paragraph 24 lets a submitter request that non-public location information be treated as CEII, which should be noted next to the point that general location is not CEII."
+6221267066,21,readability,True,False,"The card is not in the Writing a proposal format (Argument, Why it matters, What would settle it, Evidence for, Evidence against, Our standing, Verdict, Score line); Our proof and First step should fold into Our standing and What would settle it."
+6221267066,21,missing requirement,True,False,"The evidence from the substation proposal (German attacks, shared DOJ, RAND and NewsNation Finds) has not yet been moved onto this card and its Finds related, though the worker recommended the merge."
+6221353845,22,missing requirement,True,False,"The issue named FAIR as the strongest case against, but Evidence against never mentions it; a bullet quoting the FAIR principles and a source in Finds is needed."
+6221353845,22,claim overstated,True,False,"The DCAT-US 3.0 line about 'a simplified, static, or otherwise accessible version' applies only to the Technical Incompatibility retirement case and says agencies 'should attempt to', so it is not close to a handoff plan and may support the other side."
+6221353845,22,claim overstated,True,False,"The NOAA duty is described as a mandate to publish, but NAO 216-128 §4.5 says NOAA 'shall undertake efforts to' make AI-ready data publicly available, which is softer."
+6221353845,22,other,True,False,"The Argument still says 'Nobody has said what AI-ready means' and 'HIFLD Next is the working example of each', which the Verdict itself refutes, so the Argument must be rewritten to the narrowed claim."
+6221353845,22,missing requirement,True,False,"The card lacks the headings Why it matters, What would settle it and Our standing, and a **Score:** line, as required by Writing a proposal."
+6222198740,2,claim overstated,True,True,"GLM's near-empty answers on brokerage 1099s 17, 18, 26, 27 and 28 got through because the page-level check flagged only doc 16, accounting for 66 of GLM's 70 wrong-accepted values, while the README says near-empty answers now go to review and names only doc 28 as the gap."
+6222198740,2,claim overstated,True,False,"README ranges are outside this run's results: Gemma 109 to review vs 58–105, granite-docling 572 to review and $0.0124 per document, GLM 70 wrong accepted with no outright failures, Gemma 35 of 42 statement lines right, and run time up to 81 minutes with Docling at 84 s per document depending on CPU."
+6222198740,2,process,True,False,"Blank IRS forms in forms/ are committed PDFs, but AGENTS.md says real public documents are downloaded when the demo runs, not committed; they should be downloaded from irs.gov at run time with hash checks."
+6222198740,2,other,False,True,Missing pyproject.toml/uv and existing ruff and ty findings predate AGENTS.md and are not blocking for this spike.
+6228504787,23,run failed,False,False,"The README understated resource needs (2 GB disk, shorter run time) versus about 3 GB and 1.5 to 2.5 hours observed, and omitted the ~20 MB CLIMADA and Cartopy write outside the repo; the reviewer fixed the README."
+6228504787,23,numbers did not reproduce,False,True,"Re-run central multipliers (1.039/1.053/1.059/1.146) and 16 result files differ slightly from the committed values in the third or fourth decimal, due to documented noise in CLIMADA's perturbed tracks."
+6228504787,23,readability,False,False,"Prose cells hold their numbers as typed text, so they will not update if results change."
+6228504787,23,readability,False,True,"The Python is about 1,660 lines, which the manager had already flagged to the founder."
+6228504787,23,process,False,False,`pathos` is imported directly but is only a transitive dependency.
+6237480098,22,process,False,False,"Two Finds mentions on the card linked the wrong cards (the NAO and DCAT-US Finds) instead of the FAIR metrics paper and FAIR 2016, and the reviewer fixed them."
+6237480098,22,process,False,False,"The worker left the old card-only sections (What it weaves together, Reader, Our proof, First step) on the card, and the reviewer removed them and cut Folds in to one line under Research."
+6237480098,22,process,False,False,"The card's Score property was not set to 9, and the reviewer set it."
+6237496294,28,numbers did not reproduce,False,False,"The $249 Gamalytic median covers only the 12,732 games released by late October, not the full year, where the figure is $318."
+6237496294,28,claim overstated,False,False,"The anti-cheat line was presented as sourced fact when it is the team's own inference, so the reviewer marked it as inference."
+6237496294,28,claim overstated,False,False,"The claim that legal permission 'stopped every community multiplayer revival' was too broad, since Wiimmfi and OpenSpy survived; narrowed to the three MW2 revivals."
+6237500196,27,claim overstated,False,False,"The worker's 'exploitation now takes about 5 days' misstated Mandiant's figure, which is average time-to-exploit including zero-days, not time from disclosure."
+6237500196,27,claim overstated,False,False,"The DBIR edge-vulnerability findings were presented broadly, but they are mostly about vendor appliances, so the reviewer corrected the card."
+6237500196,27,missing requirement,False,True,The Verdict leaned on HIFLD Next upkeep hours the worker said founders needed to supply; the reviewer removed that dependency after a founder decided people-hours won't be added.
+6237500196,27,process,False,False,Score and Builds on card fields were not set and the reviewer set them.
+6237517619,31,claim overstated,False,False,"The Fivetran $12,000 minimum was presented as applying generally, but it applies only to annual contracts; pay-as-you-go has no minimum beyond $5 per connection, so the reviewer corrected the card."
+6237517619,31,missing requirement,False,False,Data Orchard's 2023 figures were missing from the card and the reviewer added them.
+6237597201,29,numbers did not reproduce,False,False,"The report said 8 of 11 interventions on #15 were harness and judgment problems, but PR #19's README lists 13 interventions (12 and 13 are held-out leaks), so the infrastructure share is 3 of 13."
+6237597201,29,numbers did not reproduce,False,False,The disk figure on the card did not match the current README and was corrected.
+6237597201,29,claim overstated,False,False,"The H200 point was worded differently from what SkyPilot reported, so the manager reworded it."
+6237597201,29,source misread,False,False,Kim et al.'s sequential-task drop was given as a flat -70% when the paper reports -39% to -70%.
+6237597201,29,source misread,False,True,The Karpathy quotes were secondhand and had to be marked as secondary on the card; the worker had already flagged them as secondhand in the report.
+6237597201,29,process,False,True,"The card's Track and Builds on properties were left empty; the worker said so, and the manager filled them in."
+6237597201,29,source misread,False,True,"The worker doubted the 17.2x and ~45% figures because they were absent from the arXiv v3 abstract, but the v2 abstract does contain them; the card does not rely on them."
+6237606112,21,source misread,False,False,"In the Philippi complaint, the 'whole maps made' quote refers to Louisville, not Nashville, and the reviewer corrected the Evidence against text accordingly."
+6237606112,21,process,False,False,The card's Score property was not set; the reviewer set it to 9.
+6237793032,30,source misread,False,True,"The Future Risk Index removal date was left as Jan 19 or Feb 19, but the court opinion says only ""February 2025"" and footnote 4 says the exact day is unknown, which rules out Jan 19."
+6237793032,30,source misread,False,False,"The report said the Sierra Club v. EPA opinion gives removal dates for EJScreen, CEJST, ETC Explorer and the Future Risk Index, but it gives exact dates only for EJScreen and CEJST."
+6237793032,30,claim overstated,False,False,The claim that no existing tracker records copy currency had an exception: the stillhere mirror flags staleness for its own eight datasets.
+6237793032,30,other,False,False,"The Data Rescue Project's status page tracks reinstatements but not copy currency, and the card lacked a note on this for the draft."
+6239589565,33,claim overstated,False,False,"The CGA record-defect share was stated as about 2% of coded damages, but 2.16% is the share of damages with a known cause and only 1.6% of all damages."
+6239589565,33,numbers did not reproduce,False,False,"The Dutch damage rate was given as about 1 in 18 digs, but the 2025 figure is 1 in 20."
+6239589565,33,source misread,False,False,"The PHMSA NPRM's proposed duty covers pressure-control records only, which the worker's description did not reflect."
+6239589565,33,other,False,True,"The Dutch ~2% record-cause figure was unverified in the worker's report because the RDI 2025 infographic was blocked; the reviewer verified it (1,050 of 47,383; WIBON 2.2%)."
+6239589565,33,readability,False,False,"The card's Argument was not in the narrowed form, the title was not a question, and headings were not in the standard format."
+6239589565,33,missing requirement,False,False,The card lacked a 'What would settle it' section.
+6239589565,33,process,False,False,A stale Deferred line was left on the card.
+6239651789,2,run failed,False,False,"On a busy machine one Docling Tesseract call ran over 22 minutes because apt's tesseract 5.3.4 multithreads by default, so run.sh needed OMP_THREAD_LIMIT=1 to avoid the hang."
+6239651789,2,numbers did not reproduce,False,False,"Qwen3-VL's cost per document ($0.0056) in the reviewer's run falls outside the README's $0.0037–0.0040 range, so the range needs widening and the run adding as run 12."
+6239690255,32,claim overstated,False,False,"The card said the model made ""most"" of the failures, but 15 of 33 is only the largest single type, and 51 of the 57 Notion model errors come from one re-check day."
+6239690255,32,source misread,False,False,"MAST's 9.4% figure was stated too strongly and had to be reworded to ""contributed to""."
+6239690255,32,source misread,False,False,"The record said the PRs for #5 and #6 were left unmerged, but they merged hours later without their review fixes."
+6239690255,32,other,False,False,"The STORM error was caught only after a founder prompted it, which the card did not say."
+6239690255,32,claim overstated,False,True,"Two examples in the Argument (rules moving from a wiki into the prompt, and a permission layer refusing to run or merge) are not backed by the record, and the reviewer flagged them in the card's draft notes."
+6240095283,20,process,False,False,"The card title was a statement rather than a question, so the reviewer renamed it to ""Can a small team with agents keep an agency's public dataset alive?""."
+6240095283,20,process,False,False,"The Score property was not set on the card, so the reviewer set it to 9."
+6240095283,20,claim overstated,False,False,"The reviewer added draft notes that funding is a limit and that outsiders can't collect new raw data, limits the card's argument did not state."
+6240095283,20,claim overstated,False,False,"The reviewer added a draft note that Climate Central is a funded nonprofit, not a volunteer coalition, which the card's framing of small outside teams glossed over."
+6240095283,20,source misread,False,False,"The reviewer noted that the Chen and Stratton figures should be checked in the paper's body, since only the abstract was verified."
+6240095283,20,other,False,True,The Future Risk Index takedown date still needs checking (19 Jan vs Feb 2025); the worker had flagged it and the reviewer carried it into the draft notes.
+6243046764,15,numbers did not reproduce,False,False,The README gave the swarm cost as $7.61 while the notebook prints $7.55 plus $0.06 lost to an early harness bug; the reviewer corrected the README and PR body.
+6243046764,15,missing requirement,False,False,"The README did not say that every notebook needs the LOCA2 step on the first run, or how to check tracts, coastal and Charleston sooner; the reviewer added this."
+6243046764,15,source misread,False,False,"The README and the loca2_county_weights docstring did not say LOCA2 county weights use 0.25° boxes rather than exact 1/16° cells, which only the rebuild notebook stated; the reviewer fixed both."
+6243046764,15,other,False,True,"The LOCA2 heat scores (99.7 / 1.000 / 0.009) were not verified because the reduction takes about 15 hours, so the reviewer stopped before it."
+6245797115,37,run failed,False,False,On a busy machine one Docling Tesseract call hung for over 22 minutes because apt's tesseract multithreads by default; run.sh needs OMP_THREAD_LIMIT=1.
+6245797115,37,numbers did not reproduce,False,False,"Qwen3-VL 235B's cost per document ($0.0056) fell outside the README's stated range of $0.0037–0.0040, so the range needs widening."
+6245797115,37,missing requirement,False,False,The README does not yet include this review's run as run 12 in its table of runs.
+6246542321,35,other,False,False,"The README understated disk need (2 GB vs about 3 GB at peak) and run time, and omitted the ~20 MB CLIMADA and Cartopy write outside the folder; the reviewer fixed it in e3dc4c6."
+6246542321,35,readability,False,False,"Prose cells in the notebook hold their numbers as typed text, so they won't update if results change."
+6246542321,35,readability,False,True,"Python is still about 1,660 lines, over the ~1,000-line budget, which the worker had already flagged for the founder."
+6246542321,35,other,False,False,pathos is imported directly but is only a transitive dependency.
+6246542321,35,numbers did not reproduce,False,True,16 committed result files differ in the third or fourth decimal because CLIMADA's perturbed tracks are not reproducible; STORM-only tables match exactly.
+6251294320,36,numbers did not reproduce,False,False,"The README gave the swarm cost as $7.61, but the notebook prints $7.55 plus $0.06 lost to an early harness bug; the reviewer corrected the README and PR body."
+6251294320,36,missing requirement,False,False,"The README did not say that every notebook needs the LOCA2 step on a first run, or how to check tracts, coastal and Charleston sooner; the reviewer added this."
+6251294320,36,claim overstated,False,True,"The README and the loca2_county_weights docstring did not say LOCA2 county weights use 0.25° boxes rather than exact 1/16° cells, and only the rebuild notebook did; the reviewer fixed both. The worker had reported the weight inexactness."
+6252826491,41,other,False,False,The card's wording on which model named the wrong form needed fixing; the reviewer corrected it to say only GLM did.
+6252826491,41,claim overstated,False,False,"The card's ConfBench figure was reworded to say it catches about 73% of errors, but only at a 30% review budget."
+6252826491,41,source misread,False,False,The Pub 6961 counts were corrected to say they are by calendar year.
+6252826491,41,claim overstated,False,False,The calibration sentence in the Verdict was softened by the reviewer.
+6252826491,41,process,False,True,The card described the spike as not yet merged; the reviewer updated it to say it is merged.
+6252845419,46,source misread,False,False,"The phrase ""The fact that AI was used is secondary"" was credited to several archives, but the reviewer corrected the card to credit it to NARA alone."
+6252860488,44,claim overstated,False,False,"The card's Argument still made claims the worker's own research had rejected, and the reviewer rewrote it to argue from the unplanned Hunter College copy."
+6252860488,44,other,False,False,"The Verdict did not reconcile the 'first maps were aerial photos' evidence, which the worker credited only to Yoshitomi 2004 although it also appears in Esri's ArcNews (winter 2001/02); the reviewer added the reconciliation (Pier 92 on September 14 versus the Police Academy on September 11-12)."
+6252860488,44,process,False,False,"The card contained dead blog links, which the reviewer fixed."
+6252860682,47,claim overstated,False,False,"The worker said NOAA retired the 30-year-baseline ENSO index, but the reviewer says NOAA replaced the ONI with RONI as its official index and the legacy ONI is still published."
+6252860682,47,process,False,True,"The card still used the old Reader, Why now and Our proof headings, which the reviewer renamed to Why it matters, What would settle it and Our standing."
+6252886305,48,claim overstated,False,False,"The staleness wording on the card needed tightening: ReactorMap matches PRIS at no date the reviewer checked, which the worker's ""about seven months behind"" framing did not capture."
+6252886305,48,other,False,False,Taipingling-1 was missing from the card and the reviewer added it.
+6252920001,45,claim overstated,False,True,"The swap-only counterfactual could not be cited as the team's own result until #49 reproduces it, so the reviewer labelled it preliminary and held the score at 8 instead of 9."
+6252920001,45,process,False,False,The card's Issue field had to be set back to this issue.
+6252923245,42,source misread,False,False,"The card said the equations name the tidal sub-types, but it is Section 4.3 of the FRI documentation that names them; the reviewer corrected this on the card."
+6252923245,42,other,False,False,The reviewer found a second error in FRI Table 11 that the worker did not report: Intermediate High is 2.0 m there against NOAA's 1.5 m.
+6252957739,43,claim overstated,False,False,"NPR's 90% figure on the card was presented as fact when it is a calculator estimate, so the reviewer relabelled it."
+6252957739,43,claim overstated,False,True,"Protomaps' $119.56 was presented as a real cost when it is a calculator estimate, so the reviewer relabelled it."
+6252957739,43,claim overstated,False,True,"The card's 'why it matters' text implied HIFLD Open closed over budget, so the reviewer rewrote it."
+6252957739,43,source misread,False,True,"Two fultonring.com links on the card were dead, so the reviewer repointed them to screening-tools.com."
+6253017620,40,source misread,False,True,"The card's attribution of the ""no longer a priority"" wording was inaccurate, and the reviewer corrected it on the card."
+6253863278,50,other,False,False,"The README did not say that the HIFLD Next download URL is not hash-pinned, so the reviewer added a note to the version cell."
+6253863278,50,other,False,False,"The README did not say that EIA-860 is fetched from an unversioned URL that EIA can revise in place, so the reviewer added a bullet under 'What didn't work'."
+6253873047,51,claim overstated,False,False,"The README did not disclose that about half of the 45,779 derived substations carry HIFLD placeholder names (UNKNOWN or NOT AVAILABLE), so the reviewer added that note and a named-only check (49.3% vs 40.4%, OR 1.44)."
+6253873047,51,claim overstated,False,False,"One sentence in analysis.py said restricted counties 'tend to be large rural ones', which contradicted the notebook's own area result; the reviewer changed it to 'are often rural ones'."
+6255237896,54,numbers did not reproduce,False,False,"Some agent figures shifted on the re-run, notably Haiku dataset recall top-1 (97.5 vs 95.0%), Haiku record recall (92.9 vs 97.6%) and patched Luna record recall (95.2/97.6 vs 92.9/88.1%), though conclusions held."
+6255237896,54,claim overstated,False,False,"README stated a run costs about $1 and takes 30 minutes, when it costs about $2.25 and takes 30-40 minutes."
+6255237896,54,claim overstated,False,False,README headline did not say which IDs are checked and stated a recall figure rather than 'at least 93%'.
+6255237896,54,readability,False,False,"README lacked a note that record recall counts an ID match in any layer while tracing also requires the key's layer, and lacked the re-run ranges."
+6255237896,54,claim overstated,False,False,known_items.py promised an 'overall share' that no cell computes.
+6272965315,22,process,False,True,"The Score property still said 9 while the body said 8/10, so the reviewer set it to 8."
+6272965315,22,claim overstated,False,False,"The Verdict said DOE's test had ""run since September"", but DOE only published it in September and the first public assessment was signed Oct 3; the reviewer reworded it."
+6272965315,22,process,False,False,"The draft note was out of date on the 2026-10-18 founder decision on lineage, with only the retirement-and-notice policy still open, and the change-request block was still on the card; the reviewer updated both."
+6272965315,22,source misread,False,False,The USGS ReadMe quote was not verified and was flagged to confirm before quoting.
+6273119055,49,other,False,False,"The README said the run takes about 15 seconds from cache, but the whole run takes about 11 minutes cached or not (648 s cold, 652 s warm)."
+6273119055,49,claim overstated,False,False,"The text said the swap 'barely moves the composite', but 10.8% of counties change band, so the reviewer reworded it to 'moves the composite much less than the release did'."
+6273119055,49,claim overstated,False,False,"The text said the tract-sum aggregation 'gives a similar answer', but it gives 4.4% against 10.8%, so the reviewer changed it to 'about half the change'."
+6273119055,49,claim overstated,False,False,"The text said the notebook reproduces FEMA's 812 changed counties 'exactly', but the rebuilt v1.19 misses one county and the two-band moves are 9 against FEMA's 8, so only the total matches (812 = 812)."
+6273138465,57,claim overstated,False,False,"The Verdict's first sentence said the argument holds for Nebraska, which overstated it, so the reviewer reworded it to say it holds in part, since Nebraska puts the figures in one place and Georgia doesn't."
+6273138465,57,missing requirement,False,False,"The DWEE bullet left out the harm-test ground, the Oct 16 comment deadline and the fact that a final decision is pending, and the reviewer added them."
+6273138465,57,source misread,False,False,"The Georgia audit's 34 data centers were described imprecisely, and the reviewer changed the wording to 'using or had applied for' the exemption."
+6273211837,58,claim overstated,False,False,"The card's GPT-3.5 23% miss rate is zero-shot only; few-shot it missed 3.9%, at about 43× the cost."
+6273211837,58,source misread,False,False,"The card said the SOI extract covers returns from about 2011, but it starts with returns filed in 2012."
+6273211837,58,numbers did not reproduce,False,False,The worker said the 7 Part I values matched on one return; the reviewer's check found all nine Part I amounts matched.
+6273211837,58,process,False,False,The card's Score property had to be set to 8.
+6273474994,59,source misread,False,False,"The ""0.4 to 0.6 CSI"" figure had no source; Aristizabal reports 0.56–0.61 with the right discharge, and Johnson reports 19–25% of flooded cells caught with National Water Model flows and gives no CSI."
+6273474994,59,source misread,False,False,"The Aristizabal quote was cut short, and the full sentence concerns multiple flow paths; the authors were also described as NOAA staff when they are OWP researchers."
+6273474994,59,claim overstated,False,False,"The Verdict overstated the answer key: the KMZ has 12 Lanesville points giving locations only, with no depths or extents, plus 2 local storm reports, so the spike can only measure how many observed places rank near the top."
+6273495961,60,other,False,False,"The card said PR #56 was not yet merged, but it is merged, so the reviewer corrected the status."
+6273495961,60,numbers did not reproduce,False,False,"Patched GPT-6 Luna recall was stated as 95–98%, but across four runs it is 88–98%."
+6273495961,60,claim overstated,False,False,"The MCP-Universe under-35% figure needed dating to the August 2025 paper, since the live leaderboard's best is now 35.6%."
+6273495961,60,claim overstated,False,False,The suggested Argument needed softening to 'one we found' and 'broke an OpenAI model in our test'.
+6273495961,60,source misread,False,False,The 400-plus line needed a note that the post attributes the figure to the Data Rescue Project.
+6275092711,62,numbers did not reproduce,False,False,"README said Brownsville No. 1 was rank 2 for Brookdale, but rank 2 is Brooklyn Navy Yard Cogen (inferred link) and Brownsville No. 1 is rank 3; reviewer fixed the README."
+6275092711,62,claim overstated,False,False,"The ranking sorts by flood zone, not by how well a link is documented, which the README did not say; reviewer added a note."
+6275092711,62,numbers did not reproduce,False,False,README run time did not match the reviewer's run (3.2 min vs the 5.6 min reported); reviewer changed it to '3 to 13 minutes'.
+6275092711,62,numbers did not reproduce,False,False,"The notebook said '277k' lots while the run gives 275,864; reviewer changed it to '276k'."
+6275092711,62,claim overstated,False,False,"The Con Edison 2024 counts were transcribed by hand, not checked by code, and the README and notebook did not say so; reviewer added that."
+6276954564,24,claim overstated,False,False,"The 'GCMs disagree on the sign' wording pointed at the wrong measure: every GCM's median county ratio is below 1, and the disagreement is in whether Category 1+ storms near land rise or fall; the reviewer fixed this in the README and two notebook cells."
+6276954564,24,claim overstated,False,False,The ensemble county ratio of 0.34 was not labelled as an artefact of RAFT's weak winds near land; the reviewer added that it becomes a multiplier of 1.00 after FEMA's floor and is not a projection.
+6276954564,24,numbers did not reproduce,False,False,"'Down in 6 of 8 GCMs' for Category 1+ near land was wrong; it is down in 5 and flat in MIROC6, and the held-out row lacked its denominators (322 of 433 counties)."
+6276954564,24,readability,False,False,"The notebook lacked notes that each GCM covers only 983–1,570 counties so many ensemble values rest on one or two GCMs, and why county ratios fall further than coastal counts; the run-time wording also did not match the README."
+6276954564,24,process,False,False,"xarray was imported directly but not declared in pyproject.toml, arriving only through CLIMADA; the reviewer declared it."
+6276954564,24,other,False,False,"The notebook imports CLIMADA's private _estimate_pressure, which should be rechecked on a CLIMADA upgrade; left unchanged."
+6276954564,24,other,False,False,"The reviewer could not repeat the full ~4 h run end to end, stopping after about 2 h before RAFT and checking RAFT per GCM instead."
+6297923110,71,numbers did not reproduce,False,True,"With the open model the reviewer's run moved: Qwen wrong 72 to 110, review load 1.9% to 2.8% of fields and 23% to 37% of pages, accepted-wrong 9 to 12, though the headline held."
+6297923110,71,claim overstated,False,False,"The README's run-to-run paragraph understated the variation across runs, so the reviewer rewrote it with the real ranges."
+6297923110,71,other,False,False,"Fields that appear only in a re-run are not adjudicated, so SOI is taken as right for them and the accepted-wrong count is conservative; the README did not say so."
+6297923110,71,readability,False,False,The README did not say that a re-run replaces the crops in screenshots/.
+6297923110,71,other,False,False,"An answer can be nearly empty (Gemini returned only the tax period on 680226732_201612), so both models 'agreed' on a missed line 21 and the disagreement rule cannot catch it; a near-empty-page rule is filed as a Backlog sub-issue."
+6297923110,71,other,False,False,The 363316400_201612-line_9 failure crop outlines the wrong area and was not fixed.
+6297923110,71,numbers did not reproduce,False,False,"Time per page depends on provider load: Qwen took 17 s per page in the reviewer's run, against the reported 7.6 to 8.2 s."
+6298677884,70,claim overstated,False,False,"In the area ranking 47 candidates tie at 0 m in OWP's 10 m HAND and share rank 24, so the 10 m ranking's 3 area places in its top 25 come entirely from the tie, and the town's top-50 count is the sturdier figure; the reviewer fixed the README."
+6298677884,70,other,False,False,"WhiteboxTools HAND is still missing for 23% of the area's cells (none in town), and 75 of the 2,247 area candidates have no 1 m value and rank last; the reviewer added this to the README."
+6298677884,70,process,False,False,"The committed summary.json comes from a warm-cache run (run_seconds 77), while the README's 4 min 50 s is the clean-run figure; noted, not fixed."
+6298677884,70,other,False,False,"The map shades by min-rank while scoring uses average rank, a cosmetic inconsistency that was noted and not fixed."
+6304896407,77,numbers did not reproduce,False,False,"The README gave our hurricane medians as 1.01–1.06, but the minimum is 1.015, so the range should be 1.02–1.06; the reviewer fixed it."
+6304896407,77,run failed,False,False,"map/embed-example.html does not load until @COMMIT is replaced, and the README did not say so; the reviewer fixed the README."
+6304896407,77,claim overstated,False,False,The '19 s from an empty cache' claim holds only with a warm uv cache; a fully cold first run takes about a minute.
+6304896407,77,missing requirement,False,True,"The map has no basemap, so only county shapes show."
+6305223726,76,claim overstated,False,False,"The README implied OSM is an independent ground truth, but some US substations were imported into OSM from the old HIFLD layer, so part of the 97% match reflects a shared origin; the reviewer corrected the README."
+6305223726,76,claim overstated,False,False,"The hand-check error row described some points as 'empty land', but 2 of them actually stop 1.1-1.4 km short of an OSM substation; the reviewer fixed the README."
+6305223726,76,other,False,False,"The grid card's 72,249 OSM substations cover the lower 48, while the spike's 72,782 cover the 50 states and DC; the reviewer warns the draft not to mix them."
+6305223726,76,claim overstated,False,False,"Check (a) drops only 180 points and so is a weak test; only check (b) is a truly independent check, and the draft should say so."
+6305223726,76,other,False,True,"Matching is by distance only, not by name, which the draft needs to state."
+6305223726,76,other,False,True,"There is no embeddable public map URL until GitHub Pages is switched on, which needs a founder follow-up."
+6322060433,80,claim overstated,False,False,"The Verdict said only the CCPA clearly covers inferences, but EDPB Guidelines 01/2022 (para. 96) put inferred and derived data inside GDPR Art. 15, so EU users can already see what an agent concluded about them; the reviewer rewrote the Verdict and headline."
+6322060433,80,missing requirement,False,False,The card lacked the April 2026 DMA review (virtual-assistant designation under assessment) and the Syrmoudis sample caveat (two university courses); the reviewer added both.
+6322060433,80,process,False,False,"The Track field was empty and Builds on needed filling; the reviewer filled both, and EDPB was added to Evidence for."
+6322065038,84,missing requirement,True,False,"Evidence against the Gemma 4 31B placement omits outside tests that put Gemma 4 31B itself near the top on extraction (ModelVerdict 97.64%, Datatera 94.4%, RTS Labs 31/32, Classmethod), citing only the much smaller Gemma-4-E4B."
+6322065038,84,claim overstated,True,False,"The F placement and the 'worst on the board' closer are not qualified: README L89 says Gemma runs out of its 8,000 output tokens on some documents every run, so F may reflect our setup or the OpenRouter route rather than the model."
+6322065038,84,claim overstated,True,False,"'Costs more than Google's best' holds only for the final run; README L80 shows Gemma at $0.0015 to $0.0076 against Gemini's $0.0064 to $0.0066, so Gemma was cheaper in most runs."
+6322065038,84,other,False,False,"PR #73 is already merged (b48028f), and main's third 990-EZ run shows Gemini 0.74% and Qwen 2.70%, so the 'not yet merged' PR status is outdated."
+6322065038,84,source misread,False,False,"The ConfBench 'severely overconfident' quote is about Gemma 3-12B, not Gemma 4, and ConfBench tests no Gemini."
+6322065038,84,source misread,False,False,"The OmniDocBench olmOCR row is the earlier 7B version, not olmOCR 2."
+6322065038,84,other,False,False,"The IDP Leaderboard is run by Nanonets, a vendor that appears on the board, and this is not noted."
+6322079798,82,claim overstated,False,False,"The card said keyword stuffing was slightly worse on GEO's own engine, but the paper reports little to no improvement."
+6322079798,82,source misread,False,False,"The GEO Perplexity test was described as if it used live retrieval, but it used uploaded files."
+6322079798,82,claim overstated,False,False,The Ahrefs 'over 80%' figure was stated without its qualifier that it applies to the target query.
+6322079798,82,claim overstated,False,False,"The competitive set implied MCP access distinguishes OpenSenpai, but Otterly also offers MCP on its $189+ plans."
+6322079798,82,missing requirement,False,True,The OpenSenpai licence was unconfirmed by the worker; the reviewer confirmed Apache 2.0.
+6322079798,82,missing requirement,False,False,"The card omitted Chen & Koudas (arXiv 2610.15033), which the reviewer added as evidence on retrieval versus page properties."
+6322079798,82,process,False,False,The Track and Builds on card fields were left empty and the reviewer filled them.
+6322079798,82,other,False,True,"OpenSenpai publishes no per-run price, so the article cannot say 'cheaply' until a price is published; this is raised as a founder question."
+6322081802,81,source misread,False,False,"The worker said Khanmigo got little use because it was set to coach and withheld answers, but the NBER trial attributes low use to present bias, routine and help avoidance, and found that making the tutor open by default made no detectable difference to engagement, so it cannot support the claim that optional toggles get skipped."
+6322081802,81,claim overstated,False,False,"The verdict that effort-by-default is the fix overstated what the evidence supports; the manager reworded it to say design decides harm, engagement decides benefit, and effort-by-default is necessary but not sufficient."
+6322081802,81,claim overstated,False,False,"The Khan Academy comparison was presented without noting that the estimates are quasi-experimental, and the Maryland trial without noting that instructors could choose the mode."
+6322081802,81,process,False,False,"The Track, Builds on and Score card fields were left unfilled and the manager completed them."
+6322193912,85,claim overstated,False,False,"The card said outside evidence runs the other way, but the reviewer added Jin and Chen 2026, which supports the original 'be thorough' take, so the evidence now 'cuts both ways' and the Verdict was updated."
+6322193912,85,claim overstated,False,False,The SWR-Bench claim that the reviewer 'over-flags clean work' went beyond what the benchmark measures; it was reworded to say most comments don't match a real issue and most real issues are missed.
+6322193912,85,source misread,False,False,"The Greptile post was presented as showing a written rule worked, but what worked was filtering on each team's downvotes (19% to 55+% addressed), so the reviewer added that and the post's actual title."
+6322200856,83,source misread,False,False,"The card gave Schubert's 24% agreement as the headline figure, but 24% is First Street vs PRIMo and it is 20% against the drain-aware PRIMo-Drain."
+6322200856,83,source misread,False,False,"The card said the FEMA FAQ states addresses go to communities under non-disclosure agreements, which the FAQ doesn't say; it says the data ""can't be shared publicly without violating the Privacy Act""."
+6322200856,83,source misread,False,False,"The building-level CSI ≤0.14 for OWP HAND was attributed to Aristizabal 2023 but comes from Devi et al. (FIMeval, ESSOAR 2025)."
+6322200856,83,missing requirement,False,False,"The card's Format, Track and Builds on fields were unset and the reviewer filled them in (Format set to Article)."
+6322200856,83,missing requirement,False,False,"The proposed spike lacked FEMA IHP valid registrations (which include uninsured homes) as a second answer key, normalisation per NSI structure as well as per policy, and a note that Harvey exceeded the 1% event in much of the county."
+6322959535,65,readability,False,False,"The README intro and notebook sections 1 and 6 said ""four stores"" and ""All four run free"" although five stores are measured; the reviewer fixed this on the branch."
+6322959535,65,other,False,False,"Timings vary a lot between runs (Neo4j load was 14 s in the review vs 30 s reported), so only orders of magnitude should be quoted."
+6322959535,65,other,False,True,"The browser check depends on NYC GeoSearch, NYC Open Data and the tile server being up."
+6322959535,65,other,False,False,playwright.config.ts reuses any server already on port 4173.
+6322959535,65,other,False,False,The README's Docker Hub pull can hit rate limits (the reviewer got a 429 and used a registry mirror).
+6323198412,63,run failed,False,False,The first ./run.sh stopped after 491 s because FEMA's NFHL server gave up after 12 tries (the README warns of this); the suggested rerun exited 0.
+6323198412,63,process,False,False,"PR #96 merged first, so the reviewer merged main into the branch and resolved conflicts in run.sh and the README."
+6323198412,63,readability,False,False,"The merged README is 196 lines for three parts, over the 150-line target, though the reviewer says it reads clearly."
+6323198412,63,claim overstated,False,False,"17 of the 57 verified passages are self-checks (wire-center headings parsed from the same PDF), so the draft should say 40 independent passages plus 17 headings."
+6323198412,63,claim overstated,False,False,"The 96.5% telecom accuracy is measured among seed lots, which cluster where Verizon retired copper in 2016-18."
+6323198412,63,claim overstated,False,False,"Many of the 190 upstream rows come from borough- or city-level chains shared by every parcel, so they should not be presented as parcel-specific."
+6323198412,63,other,False,True,Coney Island's plant reads zone X despite major Sandy damage.
+6323198412,63,source misread,False,False,DEP's 2005 EIS and its 2022 newsletter disagree on Tunnel 1.
+6323461399,64,claim overstated,False,False,"The 'matches Con Edison's counts' result depends on counting each station in the borough where most of its lots are (Hellgate counts in Manhattan), and the draft should say so."
+6323461399,64,claim overstated,False,False,The 99.96% match figure includes about 6% of lots that are only inferred (load-area fallback and LIPA nearest).
+6323461399,64,source misread,False,False,"A few 'documented' links rest on weak passages: Hudson Ave East to Water St., Fox Hills 138 kV (a 2030 Gold Book entry), West 49th St. (2012 contractor slides), and Rainey (names on the line before the checked passage)."
+6323461399,64,claim overstated,False,True,"The transmission ties come from the 2014 Gold Book, and the concentration figure counts lots rather than load."
+6323461399,64,readability,False,True,"citywide.py is over the line budget, which the reviewer accepted."
+6323461399,64,process,False,False,"PR #95 touches the same folder and conflicts with this PR in run.sh and README.md, so #95 needs main merged in after this one lands."
+6324718520,91,process,False,False,"The README licence section did not say that the committed output/crosswalk_hospitals.csv is itself ODbL 1.0 with OSM and Overture attribution, or that the OSM names and distances in the hand-check files come from the same sources; the reviewer fixed this on the branch."
+6324718520,91,other,False,False,"The README did not note that QLever is live, so the numbers are pinned to its 2026-09-21 planet and the HIFLD-only pools and seeded sample drift on a newer planet while the old labels are still applied; the reviewer added a line."
+6325118424,88,numbers did not reproduce,False,False,"The 18 identical columns include 12 of EPA's 13 environmental indicators, not all 13, because lead paint (pctpre1960) is an ACS measure that was updated; the README and PR body had this wrong."
+6325118424,88,claim overstated,False,False,"The README called the air toxics indicator by a name that overstated it, when it is RSEI toxic releases to air, so the reviewer reworded it."
+6325118424,88,missing requirement,False,False,"The README did not give the default run time without tiles (about 8 min), so the reviewer added it."
+6325118424,88,claim overstated,False,True,The 'carried over' reading for count.ej.80up is an inference not confirmed with PEDP; the worker said the columns 'look carried over'.
+6325118424,88,process,False,False,A default rerun leaves the committed STAC files modified because their PMTiles asset is missing.
+6325671756,89,claim overstated,False,False,"README point 3 said no slice made money outside its interval, but more than one slice made money (corrected AIFS at a 20¢ threshold +$160, raw AIFS the day before +$53), though all were within their intervals; the reviewer fixed the wording."
+6325671756,89,numbers did not reproduce,False,False,"README point 4 on the 10 worst days was wrong: 9 ran cold, 8 of them by 4–7°F, and 2025-10-22 ran 3°F warm; the reviewer corrected it."
+6325671756,89,other,False,False,"The closing cell of 2_backtest.py said a single 00 UTC AIFS run per day, but the code uses the latest run at each snapshot; the reviewer fixed the text."
+6325671756,89,other,False,False,"The stated first-run time was inaccurate, because the AIFS download can add about 1.5 h; the reviewer changed it to two to three and a half hours."
+6325671756,89,other,False,True,"Fills are taken at the hourly close with no depth or slippage modelled, and the P&L interval treats trades as independent, so it is if anything too narrow."
+6329615725,103,other,False,True,"Committed hurricane outputs on main were stale: running ./run.sh on main rewrites 1,770 of 8,876 rows of hurricane_by_county.csv, which the PR regenerates."
+6329615725,103,other,False,False,"The worker's explanation of the stale outputs was slightly off: #78 merged after #67, so the files were generated before #78 was rebased onto #67."
+6346790168,84,claim overstated,False,False,"The text said Gemma is ""still behind Gemini wherever both are tested"", but it ties three Gemini Pro models at RTS Labs and beats Gemini 3.6 and 3.7 Flash in Datatera's August cohort; only ModelVerdict has it behind Gemini 3.8 Flash. The reviewer corrected both places."
+6346790168,84,source misread,False,False,"The Datatera quote ""Gemma 4 31B leads the latest audited cohort at 94.4%"" is not on the page, so the reviewer turned it into a paraphrase without quote marks."
+6354332341,107,source misread,True,False,"ConfBench was represented as supporting the take, but Textract OCR text alone outranked the image alone for every model on degraded invoices, and Claude Opus 4.6 confidence was nearly well calibrated (AUROC 0.84), so ""every"" comparison and ""three outside papers"" were wrong."
+6354332341,107,claim overstated,False,False,"The verdict said every outside comparison points the same way and three papers show confidence doesn't flag misses; the reviewer changed this to most comparisons with ConfBench as an exception, and to the two spikes plus Jin et al. with Claude Opus as the exception."
+6354332341,107,source misread,False,False,LMDX was misstated as dropping word positions costing 12 to 15 F1 points; it was dropping line positions costing 15 micro-F1 points (54.35 to 39.37) on VRDU ad-buy forms.
+6354332341,107,source misread,False,False,"VAREX's text comes from the PDF's own text layer rather than OCR, so it is a best case for text."
+6354332341,107,source misread,False,False,"Jin et al.'s 49 to 72% figure includes the second-model check at a 10% target error, not only an OCR-based check."
+6354332341,107,other,False,False,"The 990-EZ wrong-line and clerk-correction examples belong to the two-model pair's 9 accepted errors, but were attributed elsewhere."
+6354332341,107,source misread,False,False,"""Code K read as AH"" is not in the repo; it now reads ""a wrong code letter on Enviva 2021""."
+6354332341,107,claim overstated,False,True,"The reel line said the image route let 0 wrong numbers through and that the model never flagged its errors; the reviewer revised it to ""0 in our latest run (never more than 2 in 11)"" and ""its confidence didn't flag the ones it got wrong""."
+6354571430,108,numbers did not reproduce,False,False,The review date range was wrong: the earliest correction is from 2026-10-08 and 12 corrections are undated.
+6354571430,108,numbers did not reproduce,False,False,"The ""184 of them dated"" count does not appear in the tally output, so the reviewer removed it."
+6354571430,108,readability,False,False,"The SPEC error type carried three different labels, which the reviewer unified into one."
+6354571430,108,claim overstated,False,False,"""A third"" of the later errors is really 94 of 327 (29%), so the reviewer changed it to ""more than a quarter""."
+6354571430,108,source misread,False,False,"The outside comparison used EBU's 45% figure, but our 79% counts cards with any error, so the comparable EBU figure is 81% (any issue); SourceCheckup is about medical questions."
+6354571430,108,numbers did not reproduce,False,False,"""All 151 cards"" was wrong and now reads ""the other 150""."
+6357149929,109,numbers did not reproduce,False,False,"The IHP key moved by up to 0.005 on re-run because OpenFEMA now returns 103,050 flood-damage registrations instead of 103,538, though every ▼/= mark is unchanged."
+6357149929,109,numbers did not reproduce,False,False,"The README's SFHA IHP cell was wrong and the reviewer corrected it to 0.33 / 0.69, with the text changed to 0.45 and 0.33; the SFHA ρ range becomes 0.33–0.45 instead of 0.34–0.45."
+6357149929,109,numbers did not reproduce,False,False,The README's depression sweep figures (0.14 / 0.02) were wrong and now read at most 0.15 against IHP and 0.09 against claims.
+6357149929,109,missing requirement,False,False,"The README results table lacked the 'Low HAND or depression' row, which the reviewer added."
+6357149929,109,readability,False,False,"The README did not state that the ▼/= markers are for ρ, did not note the cause 0 claims (8,039 unspecified), and cited Atlas 14 without 'Volume 11 (Texas), 2018'; the reviewer fixed all three."
+6357149929,109,claim overstated,False,True,"The reviewer flagged for the draft that HAND-FIM's tie uses hindsight flows, the per-policy keys favour the SFHA, and the NFHL used is today's rather than 2017 vintage."
+6357149929,109,missing requirement,False,False,The resilience-planning ask from the issue is not tested.
+6357389296,110,other,False,True,"The CDC Heat Tracker row fell back to its last value in all 3 of the reviewer's runs because of CDC's API rate limit, so a normal run shows 3 of the 4 article changes instead of 4."
+6357389296,110,readability,False,False,"The README did not link the #113 schedule issue, and the reviewer added the link."
+6357389296,110,readability,False,False,"The README did not say that the Sea Ice Index can lag (its file still ended at 2026-10-17 on 2026-10-23), and the reviewer added a note."
+6357389296,110,readability,False,False,"The README did not say how to reproduce the 4 article changes, and the reviewer added instructions."
+6357389296,110,other,False,False,"Secondary rows inherit the dataset's status, so the NCEI frozen-archive row reads 'continued by a successor'; the reviewer noted it for the draft and did not change it."
+6370712209,115,claim overstated,False,False,"The worker said the Future Risk Index coastal and hurricane parts can't be redone from public inputs, but the coastal inputs are public; coastal flooding fails because FEMA departed from its own documentation, and only the hurricane input was never public."
+6387156537,116,claim overstated,False,False,"The llms.txt row did not say that Cloudflare's scan doesn't check llms.txt by default, so it didn't move the score; the reviewer fixed the row."
+6387156537,116,source misread,False,False,"The 'no effects whatsoever' quote was attributed to Google, but it is John Mueller's personal comment on Reddit; the reviewer fixed the card and said the 'Google says' wording elsewhere should read the same way."
+6387156537,116,process,False,False,"The card had two duplicate links, which the reviewer removed."
+6387156537,116,other,False,True,"The hours behind the effort column and the original 20/100 score could not be verified, so the founder still has to confirm them."
+6387463377,92,claim overstated,False,False,"The README and notebook prose gave a median 11–15 m offset of NWM lines from the lidar channels, a distance the run did not produce; the reviewer replaced it with qualitative wording."
+6387463377,92,source misread,False,False,The church distance in the text was wrong; the reviewer changed it to 33 m from observed_places.csv and marked the 214 m distance to Little Indian Creek as a rough hand measurement (about 200 m).
+6387463377,92,readability,False,False,"notebook.py is 1,193 lines, over the roughly 1,000-line target, though the reviewer says it reads clearly."
+6387675948,118,process,False,False,"The notebook asserts SHA-256 hashes on files in fri-agent-rebuild/, so any later commit to that folder would break this spike's one command; the reviewer suggests a README line or pinning by git commit."
+6387675948,118,process,False,False,"run.sh places its caches in ../../, outside the repo, though this is documented and can be overridden."
+6387675948,118,other,False,False,"In notebook.py around line 768, accepts_area_weights uses bool(_fn.args.args), which is true for any function with a parameter; current values are correct but a tighter check is advised."
+6387675948,118,process,False,False,The PR has no CI checks.
+6387675948,118,other,False,False,The re-run changed results/tract_rollup.png because the system font differs; the underlying data is the same.
+6388516492,101,claim overstated,False,False,"The README said the 60–80% band gap was inside its interval at every snapshot, but at 4 pm the day before it is +17.8 ± 16.7 pts (p = 0.06), so the reviewer corrected the text."
+6388516492,101,missing requirement,False,False,"The README lacked the 4 pm day-before gap by period, which #101 needed to show whether the effect survives the settlement switch; the reviewer added it."
+6388516492,101,readability,False,False,"The README had a wrong cross-reference, ""(see below)"" where it should say ""(see above)"", fixed by the reviewer."
+6388516492,101,other,False,False,"gap_ci95 uses 1.96 while p_value uses a t-test, so on small bins the two can disagree (noted, not fixed)."
+6388516492,101,readability,False,True,"The README is 179 lines, over the 150 target, because #89 already used most of it; the reviewer notes it still reads clearly."
+6401120614,106,other,False,False,"The worker said a clean-clone run reused saved model answers, but no answers are committed (output/ is gitignored), so a clean checkout calls the model fresh; the first pass took 69 minutes with 5 to 9 documents per run failing from Crusoe rate limits, needing two retry re-runs."
+6401120614,106,claim overstated,False,False,"The README box-shift sentence said the 64 to 71 wrong accepted values were numbers on the key in another box, but they are wrong values in key boxes; the other wrong accepted values are in boxes blank on the key, so the reviewer reworded it."
+6401120614,106,missing requirement,False,False,"The box-shift counts were tallied by hand from output/*/extracted.json and no committed cell computes them, so the README now says so."
+6401120614,106,run failed,False,False,"The README lacked guidance for rate-limit failures after six attempts (re-run ./run.sh --gemma-google to retry only failed documents), and the reviewer added it with the 69-minute runtime."
+6401120614,106,numbers did not reproduce,False,False,"The README gave the cost as about $0.15, but the reviewer measured about $0.13, so it was corrected; the temperature-1.0 counts also varied slightly from the worker's table, though the verdict held."
+6401120614,106,process,False,False,The README run line did not say that plain ./run.sh now includes the three Gemma re-runs.
+6401120614,106,other,False,False,"The host check in 2_extraction.py would abort the whole default pipeline if every call failed, so the reviewer changed it to set(served_by) - {""Crusoe""}."
+6401120614,106,process,False,False,"Section 5b runs on every full ./run.sh, adding about $0.13 and three result rows; gating it behind the flag would be tidier."
+6401120614,106,other,False,True,The probe showing hosts ignore max_soft_tokens is not committed; the reviewer accepted it as a stated negative result.
+6402996941,123,process,False,False,"The README said results/run.log came from the run, but it had been made by hand, so run.sh was changed to write it with tee."
+6402996941,123,other,False,False,"benchmark.py left about 7 GB of Docker volumes behind on each run, so the reviewer changed it to remove containers with their volumes."
+6402996941,123,readability,False,False,"The README was too long at 159 lines and the stated run time was off, so the reviewer trimmed it to 149 lines and changed the time to about 15-22 minutes."
+6402996941,123,other,False,True,"The freshness check covers only created and changed nodes, not deletions or way geometry; the README says so."
+6402996941,123,other,False,False,"Overpass areas are not regenerated after the diffs, which the reviewer calls harmless here."
+6402996941,123,other,False,False,"If the 16 hours had no local edits, the empty node(id:) query would error before the friendly assert; this is an edge case."
+6423042444,125,run failed,False,False,"Under load, a DuckDB query over 2 s prints its progress bar to the child's stdout, so the as-shipped DuckDB run's json.loads fails with 'Extra data'; the reviewer fixed it with SET enable_progress_bar = false."
+6423042444,125,run failed,False,False,Three of the reviewer's runs ran out of disk at the postgres_init.sql adapter step because the README's 11 GB estimate was too low; the README now asks for 15 GB.
+6423042444,125,source misread,False,False,"The licence wording was wrong: duckdb_views.sql follows Underpass-API's AGPL view.sql about as closely as postgres_views.sql follows its Osmosis one, yet 'No Underpass-API code is copied in' was claimed; both files now carry AGPL headers and the README lists them as AGPL."
+6423042444,125,numbers did not reproduce,False,False,"DuckDB's 'faster than Overpass' count was 18/31 in the reviewer's run against 20/31 claimed, and median p50s were 450/64/540 ms against 422/44/477; the reviewer attributes this to load and says to quote about 18-20 of 31."
+6423042444,125,other,False,False,The adapter SQL line count was 136 and becomes 138 with the added header comments.
+6423042444,125,process,False,False,"When a run fails, the ql_ovp, ql_pg and ql_api containers stay up because cleanup is only in the last cell."
+6423042444,125,other,False,False,"The Turbo cell uses may_fail=True, so a failed screenshot leaves the committed PNG stale without a warning."
+6423042444,125,claim overstated,False,False,"Coverage is assigned by hand, and bw/br are marked yes but are untested (the note says so)."
+6429156663,128,numbers did not reproduce,False,False,"Schema extraction numbers differed on re-run: A was 671 of 678 with 5 wrong (claimed 668 of 676, 7) and B was 391 of 703 with 293 wrong (claimed 393 of 709, 296), while C matched exactly."
+6429156663,128,numbers did not reproduce,False,False,"One table cell moved between pipelines: Gemini alone read Deep Run's 0.060 as -0.060 (331 of 332) while Docling then Gemini read it right (236 of 332), the reverse of the worker's two runs, so the README's 'all 587 cells' and 'same numbers cell for cell' were overstated."
+6429156663,128,claim overstated,False,False,"The README failure row blaming Docling's OCR noise for overriding the image didn't hold up, because Gemini alone made the same misread; the reviewer reworded it to a speck on a scan read as a minus sign."
+6429156663,128,process,False,True,"results/*.md are copied from the worker's run 2 while run.sh writes to output/, which the README states."
+6429156663,128,other,False,True,Table scoring is lenient: each key row takes its best-matching found row and extra rows cost nothing.
+6429156663,128,other,False,True,"The hybrid's page finding uses a find string written by the key's author and the sideways-table prompt names the streams, both of which help the model a little."
+6429156663,128,readability,False,False,"The 'What didn't work' cells in the notebooks are fixed prose with run-specific numbers, so they drift when a run differs."
+6429265079,129,run failed,False,False,"Run 1 from a clean checkout exited 1 after 26 min because Montana's gisservice.mt.gov timed out and returned a 503, and the field-fill cell raises on that."
+6429265079,129,run failed,False,False,"Run 2 exited 0 but FEMA NFHL returned an SSLError for Wake, leaving a silent blank."
+6429265079,129,claim overstated,False,False,"Gordon's public parcel count in county_side_by_side.csv came from the unofficial City of Calhoun utility server (28,488), contradicting the README and issue that call it a finding, not a source; the reviewer blanked that cell."
+6429265079,129,numbers did not reproduce,False,False,"Wake's county parcel count drifted by 6 to 439,404 on re-run because the endpoint is live."
+6429265079,129,process,False,False,The README had no run date and no note that endpoints are live and counts drift; the reviewer added them.
+6429265079,129,other,False,False,"Failed endpoints are written as blanks with a 'failed:' note while the run still exits 0, so a flaky federal server can quietly drop a number."
+6429265079,129,readability,False,False,"Some README cells are hand-written rather than taken from the CSV, such as '15 town and county layers' (the CSV has 11,296 zoning polygons) and 'none official'."
+6429265079,129,claim overstated,False,False,"Fergus zoning: Regrid's 2,937 zoned parcels may be partner-digitized from Lewistown's paper map, which would be proprietary value, so an article shouldn't call it a gap."
+6429642073,126,process,False,False,"hourly.py named its PostGIS container `pg` on port 15432 and ran `docker rm -fv pg`, so running it alongside overpass-modern-stack killed the other spike's database; the reviewer pushed a fix using `osm_iceberg_pg` on 15442."
+6429642073,126,readability,False,False,"The README's window medians and p99s (1-50, 251-300, 951-1,000) are not printed by replay.py, which prints the first 100, 201-300 and last 100; they are correct but come from the CSV rather than the notebook output."
+6429642073,126,claim overstated,False,False,"The Spark copy's 'at diff 300' figures (170 metadata files, 20 live files, 4.7 s) were taken just after a compaction, so they show its best case; at diff 1,000, 40 diffs after its last compaction, it had 175 live files and 218 snapshots."
+6429642073,126,claim overstated,False,False,The 'about 2 h 15 min' replay time assumes an idle machine; under load the replay takes 4+ hours.
+6429642073,126,readability,False,True,"Python is about 1,376 lines plus the copied service.py, over the 1,000-line target, though the overrun is explained and the README is 149 lines."
+6429642073,126,numbers did not reproduce,False,False,"Metadata size at diff 300 came to 166.6 MB versus the reported 143.7 MB, most likely because manifests store absolute paths and the reviewer's worktree path is longer."
+6430668247,134,numbers did not reproduce,False,True,"On a loaded machine DuckPGQ one-parcel took 58 ms and Neo4j whole-borough 1.4 s, so the README's ""under 40 ms"" and ""under a second"" figures did not hold, though the README labels them single-run figures."
+6430668247,134,other,False,False,"The README's docker line hard-codes `-p 7687:7687`, although a different port works through `NEO4J_URI`."
+6430668247,134,other,False,False,"`playwright.config.ts` sets `reuseExistingServer: true` on port 4173, so a stray server on that port would be the one tested."
+6430668247,134,claim overstated,False,False,"The PR says the app data files ""came out identical"", but they are gitignored, so the notebook's `app_data_matches_62` check is the real evidence."
+6433789033,136,numbers did not reproduce,False,True,"Run-dependent figures differed on re-run (WSP 1050 whole PDF 90% vs 85%, rotated page 225/240 vs 200/240, wide table cut in half 50% vs 52%, handwritten-only 3, 6 and 8 of 30 vs 4-5); the reviewer asks for these to be quoted as ranges."
+6433789033,136,process,False,False,"The branch would have reverted #131's README fix on squash, so the reviewer merged main into it, leaving the PR touching only messy-document-parsing/."
+6433789033,136,readability,False,False,"The README said the NACA whole-PDF call was 26 MB, but the request is 34 MB and one OpenRouter provider rejected it with a 413 before a retry succeeded; the reviewer fixed the sentence."
+6433789033,136,other,False,True,"The merged-cells key fills the fund name down every row while the prompt says never infer, so the 90-95% score partly penalizes following instructions."
+6433789033,136,other,False,False,"real_key.json includes owners' names and street addresses from the 1949 USGS report, so the draft should not quote names."
+6433789033,136,readability,False,True,"Python is about 1,395 lines against the roughly 1,000-line target, though the overrun is explained."
+6450193099,138,claim overstated,False,False,"The card presented New Jersey as having its water figure kept confidential, but c.75 defines total water input and has the BPU publish each report within 30 days; only WUE stays confidential, so NJ shows the fix working."
+6450193099,138,source misread,False,False,"California AB 2619 was described incorrectly; it was enacted Sept. 21, 2026, and its 'total water use' is still undefined."
+6450193099,138,source misread,False,False,The wording describing the DWEE Task Force deck on the card needed correcting.
+6450193099,138,other,False,False,SAVRN's measure count was wrong and the reviewer corrected it.
+6450323285,139,source misread,False,False,"The Georgia trade-secret claim was cited to the PSC fact sheet, which does not say it, so the reviewer re-cited it to the Ledger-Enquirer."
+6450323285,139,claim overstated,False,False,"The Georgia summary sentence claimed more than the sources support, so the reviewer narrowed it to cover only the one 3,200 MW summary."
+6450323285,139,source misread,False,False,"The Wyoming LPCS entry in Evidence against and its threshold row were wrong, and the reviewer corrected both."
+6450323285,139,numbers did not reproduce,False,False,"PPL's term was wrong in the table and was reset to a 10-year floor, and Kentucky Power's term was reset to 20 years with 5-year notice."
+6453472127,130,numbers did not reproduce,False,False,"Heading-level counts differed on re-run: USGS SIR VLM alone 39/48 vs 42 reported, hybrid 42/48 vs 40, and Lewis hybrid 42/56 vs 56/56, with 14 of 16 top-level headings nested one level too deep."
+6453472127,130,claim overstated,False,False,"The README and notebook said Docling's Markdown made heading levels worse, but in the review run it helped, so the reviewer softened this to 'didn't reliably help'."
+6453472127,130,claim overstated,False,False,The verdict's '5 to 6 heading levels' was too narrow for the observed run-to-run variation and was changed to '5 to 9 on the two-column report'.
+6453472127,130,claim overstated,False,False,"The README's levels bullet implied a clearer level-accuracy ranking than the runs support, so the reviewer added that neither pipeline is reliably better and that accuracy varies by run."
+6458137512,144,run failed,False,False,"The README run time omitted the first uv install, so the reviewer changed it to 18 to 21 minutes including the install (the run itself exited 0)."
+6458137512,144,missing requirement,False,True,"The README did not say that address points, NBI, TIGERweb and IEM are still live services and not hash-pinned; only the issue comment did, and the reviewer added it to the README."
+6458137512,144,readability,False,False,"The notebook is about 1,217 lines, over the ~1,000 target; it was already that size and this PR adds about 90."
+6477040592,97,source misread,False,False,"The tie count in the README and notebook was typed in and wrong: the data has 370 block groups at proximity.npl == 11.0, not 193, with 88 in Nebraska filling lookup percentiles 92–97; the reviewer corrected it."
+6477040592,97,process,False,False,"The README did not state that the run peaks above 10 GB of memory; an earlier reviewer attempt beside other reviews was OOM-killed, so the reviewer added it."
+6477040592,97,readability,False,False,run.sh said it downloads 1.4 GB when it is 1.8 GB; the reviewer corrected it.
+6477040592,97,readability,False,True,"The notebook is about 1,520 lines, over the 1,000-line target."
+6477040592,97,other,False,True,There are no state percentiles for the four island territories and no state map bins.
+6477040592,97,other,False,True,"EPA's state ranking breaks Nebraska ties differently (93, 94, 97), so it is not a plain lookup for ties and the PNPL difference is unexplained."
+6477965507,148,claim overstated,False,False,"The literature comparison was not like for like: the 87.2% drive-only figure was set against Branas 2005 (84.1%) and Choi 2022 (89.2%), which include helicopters, while the ground-only figures are about 56% and 68%; the reviewer fixed the README and notebook table."
+6477965507,148,claim overstated,False,False,"For burn, Klein 2009 had 41.1% within an hour of all 128 directory centers, not the 25.1% (ground, 51 verified centers) the report compared against, so the list difference explains only part of the gap to our 66.6%. The reviewer corrected the README."
+6477965507,148,numbers did not reproduce,False,False,The Maine straight-line estimate was written as 35.5% but summary.json gives 35.4%; the reviewer changed it.
+6477965507,148,claim overstated,False,False,"The ±5 point error band is optimistic, because the km-to-minutes fit is scored on the same Northeast states it was fitted on and may not hold elsewhere."
+6477965507,148,other,False,False,rapidfuzz is an unused dependency.
+6477965507,148,process,False,False,"hand_check.csv holds ABA verified/other flags looked up by hand, which is left in place pending the founder's ABA question on #148."
+6478416451,150,claim overstated,False,False,"The README claimed Reducto was the most repeatable, but its run 2 was almost certainly a cache read, so the reviewer pushed a README fix to remove the claim."
+6478416451,150,process,False,False,"The saved answers aren't committed, so re-checking the accuracy table from a clean checkout would cost about $8.60 again."
+6478458432,149,run failed,False,False,"The first clean-checkout attempt's EJ build was OOM-killed, which the reviewer attributed to machine load from a concurrent review rather than a spike bug."
+6478458432,149,run failed,False,False,"ruff check failed with E501 on the branch as pushed because of one over-long markdown line, which the reviewer re-wrapped."
+6478458432,149,numbers did not reproduce,False,False,"The README's AUC range was wrong; for embeddings it runs from 0.97 for PM2.5 and 0.95 for traffic down to 0.52, and the reviewer corrected it."
+6478458432,149,process,False,False,Committed __pycache__/*.pyc files were in the branch; the reviewer removed them and added an ignore.
+6478458432,149,missing requirement,False,False,The README doesn't say the sibling EJ build needs about 8 GB of free memory.
+6478458432,149,other,False,False,"downloaded_mb reads system-wide network counters, so it is not a precise measure of the run's downloads."
+6478458432,149,process,False,False,The committed NAIP chips are reused rather than regenerated by the run.
+6478458432,149,process,False,False,polars is listed as a dependency but is unused.
+6478458432,149,other,False,False,The look-alike seeds were hand-picked by the agent.
+6478458432,149,other,False,False,The county folds can leak location through the 5 km context features.
+6480450724,142,other,False,False,"The cache is about 2 GB plus a 1.8 GB .venv, not the 6 GB the README states."
+6480450724,142,process,False,False,"storm_text.zip gets a new checksum every run because of file times, so a yearly diff should compare tracks.parquet instead."
+6480450724,142,process,False,False,"The manifest always says uncommitted_changes: true, and run.json holds an absolute temp path."
+6480450724,142,readability,False,False,"The v4 genesis figure of 10.8 is typed into validate.py, though it matches what regenerate.py computes."
+6480450724,142,readability,False,True,"The Python is about 2,065 lines against the 1,000-line target, though the reviewer found the over-budget part explained and clear."
+6482044277,141,process,True,False,"The saved model answers were never committed because output/ is in .gitignore, so a clean checkout of ./run.sh re-makes every paid call (about $11.41 on OpenRouter and $20.39 on Reducto) and the numbers cannot be verified without paying again."
+6482044277,141,process,False,True,"The card budget of $15 and $25 is already spent, so one verification run needs a founder decision on extra spend."
+6482044277,141,readability,False,False,"The README did not say the FinTabNet percentages are taken over 3,729 scored cells, because the other 109 of 3,838 are dashes that score as empty, so the reviewer added that."
+6482044277,141,numbers did not reproduce,False,False,"The README's 0.2 s cache timing did not match the 0.4 s the notebook writes, so the reviewer reconciled them."
+6503502734,162,source misread,False,False,"The card misrepresented Chen et al.: Fathom's map caught only 41% of claims and only its depth error was comparable, and the reviewer corrected this on the card."
+6503502734,162,claim overstated,False,False,"First Street's Helene check was described without noting it is against its 1-in-500-year extent, and the reviewer fixed it."
+6503502734,162,source misread,False,False,"The wording about First Street's validation source was wrong or imprecise, and the reviewer fixed it."
+6503502734,162,claim overstated,False,True,"The Argument said 'nobody can check' a parcel score, which overstates it; the reviewer changed it to 'the public can't check' (the worker had already flagged this wording change)."
+6503502734,162,process,False,False,"The card's score was changed to 9, with timeliness set at 1 for Florida's suit."
+6503618484,161,claim overstated,False,False,"The strongest evidence against was missing: local air-permit records (San Diego APCD, South Coast AQMD) list hospital generators unit by unit, so a single-generator count can be built from public data in some counties; the reviewer added this and changed the Verdict."
+6503618484,161,other,False,False,"The Argument was updated to use LA County's 2021 figures (14 of 79, nine on units over 30 years old), implying the worker's version did not use them correctly."
+6503618484,161,other,False,False,The 2014 comparison on the card was fixed.
+6503618484,161,numbers did not reproduce,False,False,"The 'one/only generator' count is now 36 rows at 28 hospitals on a recount, and the figure depends on the search pattern."
+6503618484,161,source misread,False,False,The Maria assessment dates were corrected.
+6503713111,163,source misread,False,True,"The card had H.R. 9341's status and its ""to the extent practicable"" conformity wording wrong; the reviewer fixed both after reading the bill."
+6503713111,163,other,False,False,"The Verdict's hook sentence needed a fix, which the reviewer made on the card."
+6503713111,163,claim overstated,False,False,"The label ""Pass/fail tests"" for ESIP and ODI was inaccurate and was changed to ""checklists""."
+6503713111,163,process,False,False,"The card Status still read Researching even though the report said it was Researched, so the reviewer moved it."
+6507697471,155,run failed,False,False,The first clean-checkout attempt was killed for lack of memory while another spike's EJ build ran on the same machine; the reviewer calls it an environment issue and added an ~8 GB memory line to the README.
+6507697471,155,missing requirement,False,False,"The README did not state the ~8 GB free-memory requirement, which the reviewer added."
+6507697471,155,other,False,False,The README did not note that ej-datasets-hifld-next/ on main now downloads about 1.8 GB after #151 added EJAM percentiles; the reviewer added a note.
+6507697471,155,other,False,False,"Sites are joined within each AlphaEarth tile, so a site crossing a tile edge is split in two; this caveat was missing and the reviewer added it."
+6507697471,155,source misread,False,False,The notebook text said the Cameron LNG point is 2 km away while the README says 2.3 km; the reviewer fixed the notebook.
+6507697471,155,claim overstated,False,False,"In summary.json the 'heavy' exposure rows mix the non-random Cameron LNG check with the random-sample tank farm, so only the tank farm figure (19-1072) should be quoted."
+6507697471,155,readability,False,True,"The notebook is about 1,200 lines, over the size target; the PR says so and the reviewer did not block on it."
+6508241258,156,run failed,False,False,"The first clean-checkout run was OOM-killed at 863 s, with the notebook peaking at 12.8 GB of memory while another spike ran on the same box."
+6508241258,156,run failed,False,False,The second clean-checkout run died on a dropped connection downloading EPA TRI 2011_TX.csv because fetch() had no retry; the reviewer added retries with backoff.
+6508241258,156,process,False,False,"The README understated resource needs (said 3 GB of disk, did not state the roughly 13 GB of memory needed); the reviewer corrected it to about 4.5 GB disk and 13 GB memory."
+6508241258,156,readability,False,False,"The notebook intro's step list did not match the headings (registries are step 2, hand check step 3); the reviewer fixed it."
+6508241258,156,other,False,False,The draw_chip docstring said PNG when the chips are JPEG; the reviewer corrected it.
+6508241258,156,readability,False,False,"The notebook is about 1,230 lines (about 200 of them markdown), which the reviewer noted but did not treat as blocking."
+6528900718,167,source misread,False,False,"The worker quoted M-21-31's ""in cleartext form"" out of context; it concerns keeping decrypted traffic data, and the same memo requires logs to be cryptographically protected from tampering and unauthorized access."
+6528900718,167,claim overstated,False,False,"The Verdict said no records rule addresses credentials in logs, but it omitted the strongest counter-evidence (NIST SP 800-92 and 800-92r1, the ASD/CISA logging guide, NARA's no-security-policy line), so the verdict was reworded to say records rules and logging-security guidance never meet, and the score fell from 8 to 7."
+6528900718,167,numbers did not reproduce,False,False,The scanner flag count on the card was 272 rather than the 306 total.
+6528900718,167,claim overstated,False,False,"The card said Railway mentions logs only in passing, but they appear only as forensics, so it was corrected."
+6528900718,167,claim overstated,False,False,LiteLLM's first-post Claude Code claim was presented without being marked unconfirmed.
+6528900718,167,claim overstated,False,False,"The wording ""Records rules increasingly expect"" was broader than the sources support and was narrowed."
+6528900718,167,other,False,False,"The card's Builds on field did not match the Verdict, and a link on the card was broken."
+6531219662,157,process,False,False,"README stated the disk need as about 5 GB, but it is about 6 GB (4.1 GB cache plus the environment); the reviewer corrected it."
+6531219662,157,other,False,False,The README download figure was not clear that it counts all network traffic on the machine; the reviewer clarified it (the re-run showed 52.5 GB because another job was running).
+6531219662,157,process,False,False,"A clean run never exercises the PDOK chip download, so the README now tells users to delete outputs/chips/ to re-fetch them."
+6531219662,157,claim overstated,False,False,"The notebook's hard-coded finding ""0.97 to 1.00 at home"" did not credit the facility finder; the reviewer fixed the attribution."
+6531219662,157,readability,False,True,"The notebook is 1,273 lines, over the ~1,000 target, though the reviewer says it reads clearly top to bottom and left it unchanged."
+6531590109,111,claim overstated,False,False,"The README and notebook said HAND-FIM's AUC gains clear zero only on rainfall claims, but they also clear zero on claims per policy (paired interval +0.004 to +0.070); the reviewer fixed the text."
+6531590109,111,readability,False,False,"README method item 3 said 'flows' without the event qualifier and gave only one share; the reviewer changed it to 'event flows' and added both shares (14.3% Harvey, 3.3% Tax Day)."
+6531590109,111,other,False,False,"The 'Refresh speed' cell always quotes Harvey's 26% revised-panel share, even for Tax Day, whose 45% appears only in the findings above; noted, not changed."
+6531590109,111,other,False,False,"pyproject.toml's description still mentions only Harvey; noted, not changed."
+6531590109,111,readability,False,False,"The notebook is 1,074 lines, slightly over the size target, though the reviewer judged it fine for two events."
+6547033831,171,claim overstated,False,False,"README said Natural Hazards and Boundaries are the freshest categories, but several small categories have none over 3 years, so it was changed to 'freshest among the large categories'."
+6547033831,171,readability,False,False,"README run-time wording did not match a clean run (about 60 s claimed vs 1 min 47 s total), so it was reworded to 'about one to two minutes' and 'under a minute' for the date read."
+6547033831,171,process,False,False,The figures '380 of 525 files' and '457 FRS values dropped' are not written to any output file.
+6547033831,171,other,False,False,The moved_since_recorded flag fires on every rerun for daily feeds.
+6547978370,170,run failed,True,True,./run.sh on a clean clone failed after 7 min 15 s with an AssertionError because Overpass gave no answer for hifld-node-835 after 8 tries (ConnectionError and HTTP 504 from the mirror).
+6547978370,170,process,True,False,"The Overpass answers were never committed (data/ is gitignored), so the README's clean-checkout check reused the first session's local cache, which no longer exists."
+6547978370,170,readability,False,False,"README line 19 and run.sh line 4 say 'first run ~30 min', which does not match real timings."
+6547978370,170,numbers did not reproduce,False,False,"README voltage row said 5 high-confidence voltages, but the correct count is 4 because Pleasant Hill's voltage is medium."
+6547978370,170,claim overstated,False,False,"The 36 tasks and 36 newly public sites were presented alongside '10 yards'. They are 10 imagery-confirmed yards plus 26 unclear points, and two of the five 500 kV sites (Plum Point and the AZ plant) are unclear."
+6547978370,170,numbers did not reproduce,False,False,"'A name for 3 yards' should be 5 sites (3 confirmed yards, 2 unclear points), matching newly_public.csv."
+6547978370,170,numbers did not reproduce,False,False,"The records search count should read 'found something for 11 and kept values for 10', because Enterprise was the wrong county."
+6547978370,170,other,False,False,contribution.py had a duplicate 'duplicate_of' entry in the output column list.
+6547978370,170,process,False,False,run.sh overwrote the committed run_log.txt even when a run failed.
+6547978370,170,readability,False,False,The osm_us_note.md subject line did not reflect that only 10 of the 36 candidate sites are confirmed on imagery.
+6547978370,170,other,False,False,"Names, operators and voltages from a single HIFLD source (medium confidence) are proposed rather than left empty, which a founder may read as conflicting with 'leave a field empty when no public source confirms it'."
+6562382783,174,numbers did not reproduce,False,False,"The 'not SFHA at the point, SFHA within 250 m' row used != (XOR) and counted 3 SFHA sites, so the reported 163 (12.8%) should have been 160 (12.5%); the reviewer fixed it and updated the README, headline.json and location_sensitivity.csv."
+6562382783,174,run failed,False,False,On a fresh clone with an empty cache the first ./run.sh stopped after 14 min because FEMA NFHL kept returning 504s and one point used up its 5 retries; the reviewer raised retries to 8 and the re-run finished from cache.
+6562382783,174,process,False,False,"The README run time was inaccurate for a clean run, so the reviewer changed it to 11-18 minutes and added a note to re-run ./run.sh if FEMA 504s stop it."
+6562382783,174,claim overstated,False,False,"The README's FRI coastal-flood row implied all sites, but only 340 coastal sites have a value; the reviewer added that note."
+6562498714,175,claim overstated,False,False,The README's 97% for Flash on long scans was both long scans pooled; the 112-page scan alone scored 95% (105 of 110).
+6562498714,175,source misread,False,False,"The Gemini block was called a safety filter, but it was an HTTP 502 'blocked the response: OTHER' with no reason given."
+6562498714,175,other,False,False,"The README did not say how the NRC answer key was made: it is AI-made, partly by majority of three reads and partly keyed by eye on the dot-matrix page, so it is not human-checked."
+6562498714,175,other,False,False,One blank FIS row (39151CV001C) was added to the key after the first answers listed it; without it the table arm's counting score would be 8/10.
+6562498714,175,claim overstated,False,False,"The dot-matrix page's 177/177 and the poorest third's 99.5% rest on only 91 distinct key numbers, so they are upper bounds."
+6562498714,175,numbers did not reproduce,False,False,"The stated 13-minute run time did not match the reviewer's 22-minute run, mostly download time, so the README now says 13–22 min."
+6562498714,175,claim overstated,False,False,A comment in 2_long_vs_short.py line 309 gave a page range that did not match the data; it now says '81 to 127 pages'.
+6565791703,170,other,False,False,"run.sh line 5 still said the live re-check takes about 1-2 hours, contradicting the README's 5.5 h; the reviewer fixed it in 719ff91."
+6587175165,181,numbers did not reproduce,False,False,"The cost, time and download-size estimates in run.sh and agent_runs.py were wrong (about $2, an hour and 1 GB, against a real $1.20, 31 minutes and 700 MB); the reviewer fixed them in 72b7591."
+6587175165,181,other,False,False,"The README needed a note that the Q7 overshoot is about 4%, just past the ±3% the key allows; the reviewer pushed this edit."
+6587175165,181,other,False,False,The README's 162.5-162.8 km recount without the county clip is not computed in any notebook; the reviewer reproduced it at 162.84 km and left it as a note on the card.
+6587175165,181,readability,False,False,"nursing_only and run_one lack type hints, though ty does not flag them; noted, not changed."
+6587175165,181,process,False,False,"The PR body's line count is about 1,280, not 1,240; noted, not changed."
+6593530024,176,source misread,False,False,"The USDC/GSA figures were attributed by assistant but are split by dataset (free-tier GPT-4.1 and Gemini 2.5 Flash, July 2025); the reviewer corrected this on the card."
+6593530024,176,source misread,False,False,"Ahrefs' 404 range is 0.1–2.4%, and Ahrefs and Ayzeo both rank Gemini best on broken links, which contradicts the worker's 6.0% finding; the reviewer fixed the card."
+6593530024,176,claim overstated,False,False,"HalluHard was used to say search cuts reference failures, but its unsupported-claim rates stay at 29.5–51.6% with search on; the reviewer added this."
+6593530024,176,other,False,False,"The Ahrefs traffic figure was undated on the card, and the reviewer added a date."
+6593530024,176,claim overstated,False,True,"The card's Verdict did not state its limits (7 questions asked twice, one coder, API answers only), so the reviewer added them."
+6612004287,86,numbers did not reproduce,False,False,"The parent-site pairwise values the reviewer recomputed (0.064 and 0.111) differ slightly from the report's 0.074 and 0.120, and the mean is 0.075 against 0.078, probably from different parent-site boundaries."
+6612004287,86,claim overstated,False,False,"The report says the engines' overlap is about six times Tannenbaum's figure, but the paper's domain-level Jaccard is 0.0265, so the domain gap is about 2x; the report compared URL-level 0.0079 with its own domain-level numbers."
+6612004287,86,other,False,False,"The report doesn't say that Tannenbaum doesn't specify whether the apps or the APIs were used, which matters for the comparison and was added to the card."
+6612004287,86,other,False,True,"The 90-answer re-run can't be checked because the raw answers weren't kept, so the card must present it as a single test."
+6612004287,86,other,False,False,"The card had the wrong AI-SEO question count (3 in the re-run, 4 in November), which the reviewer fixed."
+6612004287,86,process,False,False,"The card needed fixes: 'parent sites' was missing on the 35% line, the 0.049 figure lacked a note that Claude search stood in for Gemini, and the Verdict and Notes still had draft lines waiting on #86."
+6612677572,183,other,False,False,"The README's queue state table summed to 543,948 MW rather than 544,128 MW because 180 MW in 29 requests has no state, and the reviewer added a note explaining this."
+6612677572,183,readability,False,False,"The README's '274 still planned' figure did not say how it was counted (HIFLD status P, L, T, U, V or TS) and the notebook does not print it; the reviewer added the definition to the README."
+6612677572,183,process,False,False,"The README had no note on re-labelling the hand-check sample if EIA revises the September file in place, which would change the seeded sample; the reviewer added one."
+6612677572,183,readability,False,False,"The notebook reads the FRI files twice and the map cell re-reads the NRI CSV, which the reviewer left as a non-blocking cleanup."
+6642086968,185,numbers did not reproduce,False,False,"On the clean re-run 1 NFHL point failed after 8 tries, so 6,573 hospitals land in 'minimal' rather than 6,574; the README allows 0-2 failures and the reviewer kept the committed results."
+6642086968,185,source misread,False,False,"The notebook said the known-hospital list came from 'HHS Office of Inspector General reports', but the CSV's sources are the Urban Institute, Toner et al., ASPR TRACIE, Interior and news/trade press; the reviewer corrected the text."
+6642086968,185,readability,False,False,The README's run time stated only the worker's 95 minutes; the reviewer changed it to '81-95 minutes' to cover both clean runs.
+6642086968,185,other,False,False,The known-hospital list is small and was matched by hand (passed to the draft as a limit).
+6642086968,185,other,False,True,"FRI multipliers built on NRI v1.19 are applied to v1.20, and a missing multiplier keeps today's rate (passed to the draft as a limit)."
+6692860881,199,readability,False,False,"The README gave a run time that was partly unverified ('about 35 s once data/ is filled') and did not match the clean runs, so the reviewer changed it to 74 to 102 s."
+6692860881,199,claim overstated,False,False,"The closing cell said '14% of derived substations have no voltage', a figure this run never computes, so the reviewer changed it to 'some'."
+6692860881,199,claim overstated,False,True,"County FEMA ratings follow population and building value, so the flood and wildfire top lists are big metros and are not site-level exposure; the reviewer flagged this for the draft."
+6692860881,199,other,False,True,Suppression blanks a lot: half the counties that hold a substation show only '1 or 2'.
+6693680987,188,claim overstated,False,False,"The README said review caught the one value error that mattered (Mistral's calcium 496 read as 4.96), but disagreement sent both single-model errors to review, and Gemini's skipped mercury result (`< 0.000150`) was the one that mattered because the dataset keeps Gemini's value where the models agree; the reviewer fixed the wording."
+6693680987,188,process,False,False,The README's spend line omitted the schema draft and Qwen trial; the reviewer changed it to the $2.10 total.
+6693680987,188,readability,False,False,"The three notebooks total 1,286 lines of Python, over the ~1,000 target, though the reviewer accepted the size because much of it is markdown and each notebook reads on its own."
+6693825573,200,other,False,False,"run.sh said a live run takes about 2 hours, contradicting the README and the 48-minute logged run; the reviewer fixed it to about 1 hour."
+6693825573,200,claim overstated,False,True,"The '6 interventions' figure is the README's grouping, while score.json computes 4 interventions plus 3 approvals answered."
+6693825573,200,other,False,False,"log/messages.json includes the sandbox's JAVA_TOOL_OPTIONS line (proxy settings, not credentials), which a future harness could filter out of logged shell output."
+6694434697,219,claim overstated,False,False,"The notebook's ""What didn't work"" cell wrongly said a failing run stops rather than reporting partial numbers, when only a download failure stops the run and a failed point check is counted as unchecked and retried next run; the reviewer corrected it."
+6694434697,219,numbers did not reproduce,False,False,"The README run time did not match the reviewer's re-run (394 s versus the worker's 1,598 s), so the reviewer changed it to ""7 to 27 minutes in our runs""."
+6694434697,219,process,False,False,"The PR description gave 89,685 where the figure is 89,689 and its run time did not match the README; the reviewer corrected both."
+6711349185,217,claim overstated,False,False,"The README had the bound backwards: file-name matching can only miss live copies, so '0 of 61' is a floor on live copies and '61 of 61 archive-only' is the ceiling, though the notebook already stated this correctly (the worker's report called it an upper bound on archive-only, which the reviewer corrected in the README)."
+6711349185,217,numbers did not reproduce,False,False,"The README said 6,879 addresses never returned 200, but 6,888 did; 6,879 ended in an error (6,007 404s, 872 403s) and 9 only redirected."
+6711349185,217,claim overstated,False,False,"The 'unfindable' claim is supported only indirectly, and a new spin-off issue #233 will measure it directly."
+6711461351,214,numbers did not reproduce,False,False,"OSM now tags 34 US substations as under construction or proposed rather than the 35 in the text, because of the newer GMWID build; the reviewer changed the README and notebook to say ""about 35"" and ""a few dozen""."
+6711461351,214,other,False,False,"The committed outputs/summary.json comes from a warm run (run_seconds: 5), which the reviewer called cosmetic."
+6711560900,218,numbers did not reproduce,False,False,"The 'AI let in while the browser was turned away' count counted network errors as firewall blocks; the second-network figure was 7 and became 6 once only refused or challenge results were counted, so the reviewer fixed it and regenerated the outputs."
+6711560900,218,numbers did not reproduce,False,True,"A live re-crawl moved the drift-sensitive Anthropic-side counts (server refusals 14 to 13, browser blocked 15 to 17, AI let in 10 to 12, with data.nasa.gov timing out and NASS flipping), though the worker had already reported one host swinging 13 to 14."
+6711560900,218,process,False,False,"The README did not say that a live re-crawl putting a new host in the blocked set needs an API key, because that host has no saved answer and the run stops at the assert; the reviewer added a line."
+6711560900,218,claim overstated,False,True,"The reviewer notes that refusals of spoofed OpenAI and Perplexity user agents are only an upper bound, which the worker had already stated."
+6711560900,218,claim overstated,False,False,"The 'AI preferred over browser' pattern drifts between runs and should be presented only as a direction, and 'copied templates' is an inference except on ScienceBase."
+6711910486,212,process,False,False,The README gave the download size as 1 GB and a run time that did not match the reviewer's run; the reviewer corrected it to about 0.7 GB and five to seven minutes.
+6711910486,212,claim overstated,False,False,"The card's dam-led ""finding to report"" is not supported, because dams are the weakest case at 38% not in the layer; the reviewer says the draft should lead with all three layers or with hospitals."
+6725530743,227,readability,False,False,"The README's per-claim times are wall-clock with 8 calls running at once, so they can't be compared across checkers; the reviewer added a README line to say so."
+6725530743,227,claim overstated,False,False,"The 16/51 real-error figure is a floor, because only the full-source checker's flags were reviewed."
+6725530743,227,other,False,False,"Notebook 2's fetch table describes today's refetch, not the committed run."
+6725530743,227,process,False,False,The data files carry internal Notion card URLs; they are login-only but expose page IDs.
+6726081303,216,numbers did not reproduce,False,False,"The match check counted 195 PostGIS rows (match flag always True) as DuckDB answers, so the reported 1,485 matching answers should have been 1,290; the reviewer fixed the notebook and README."
+6726081303,216,claim overstated,False,False,The 'PostGIS is 2 to 113 times faster' range was machine-dependent (150x on the rerun); the reviewer reworded README and PR body to 'still 2 to over 100 times faster'.
+6726081303,216,other,False,False,"The nearest-5 window search could in theory miss a closer point just outside the window, though every answer matched PostGIS so results are unaffected."
+6727043409,215,other,False,False,"county_changes.csv rounded every value column to the nearest 100, including subs_before/subs_after, so nearly every county showed 0 substations (a problem for #199, which reuses the table); the reviewer fixed it."
+6727043409,215,other,False,False,"The county ranking in headline.txt and the README used the unblanked table and named Kings NY, which the CSV blanks for having one or two substations; the reviewer restricted it to unblanked counties, so Middlesex MA replaces it."
+6727043409,215,claim overstated,False,False,"The worker's claim that the paper's figures come from a later run not in the release is an inference, since C-SWIM's own archived Monte Carlo is 19% above the paper; the reviewer flagged this for care in the draft."
+6727043409,215,claim overstated,False,True,"Daily loss is people affected times the paper's rate per person, not an independent result, so it should not be presented as one."
+6727043409,215,readability,False,False,"At 1,056 lines the notebook is just over the length budget, which the reviewer accepted for a full model rerun."
+6727071773,233,numbers did not reproduce,False,False,"The full-crawl totals (73,746 pages returning 200 and the 2 h 28 min runtime) were not reproduced because the reviewer stopped the crawl at 3,210 pages."
+6727071773,233,numbers did not reproduce,False,False,"Re-fetched a day later, 800 of 804 linking pages and 1,892 of 1,896 links reproduced, since four OCIR testimony pages dropped their archive link overnight."
+6727071773,233,other,False,False,The notebook's step 1 crawl-time estimate (about 3 h) disagreed with the README and the measured run (about 2.5 h); the reviewer fixed it in one line.
+6727071773,233,other,False,False,Failed fetches (status 0) are cached and never retried on a rerun.
+6727071773,233,other,False,False,The in_main flag counts a nav link as content if the same href also appears in <main>.
+6727071773,233,other,False,False,"With 0 hand-checked files, quick mode prints nan%."
+6727071773,233,claim overstated,False,False,The 'regulations.gov docket' wording in the result is typed into the text rather than derived from the data.
+6750595103,190,claim overstated,False,False,"The notebook prose said about half the requests and most live megawatts name a line, and called them the biggest asks, but the real figures are 42% and 45%, and Ashe's 2,750 MW ask names a substation."
+6750595103,190,claim overstated,False,False,"The 'missing' definition and 'What didn't work' did not say that Longhorn counts as missing from the verified dataset by judgement, since its nearest point is a separate yard about 420 m away; under a strict 1 km rule verified would miss nothing."
+6750595103,190,readability,False,False,"The README did not give the first-run time, which the reviewer added (about a minute cold, 5 seconds warm)."
+6750629367,194,numbers did not reproduce,False,False,"The README and report said 79 layer-field pairs depart from the common form, but the county_problems table has 77 rows, so the reviewer changed it to 77."
+6750629367,194,claim overstated,False,False,"The README said 28 of 36 county-code layers carry old Connecticut counties, but only 31 layers have any Connecticut rows, so the reviewer changed it to 28 of 31."
+6750629367,194,run failed,False,False,"Repeated runs of code_joins.py did not write identical inventory.csv and code_notes.md because tie-breaking was unsorted, so the reviewer added sorting."
+6750629367,194,process,False,False,"The committed outputs/summary.json was stale, predating the said_spatial / ran_spatial_sql split, so the reviewer regenerated it with the numbers unchanged."
+6750629367,194,readability,False,False,"The notebook is over the line budget, though the reviewer says it reads clearly."
+6751344754,240,other,False,False,"The rescore output changed in one place because a live link check flipped on Urban U11-2, so the stricter 'checkable' column depends on live checks and is not a flat 100/0/100."
+6751344754,240,missing requirement,False,False,"run.sh stated that a full run costs about $1, but it costs about $1.60, and the reviewer corrected it."
+6751344754,240,readability,False,False,"The README did not say the rescore takes about 8 minutes because it re-checks every cited link, and the reviewer added this."
+6751344754,240,claim overstated,False,False,"Urban's accuracy and cost are noisy between runs (92.5% in the report, 100% on the live rerun), so a single run's figure is not stable."
+6751344754,240,claim overstated,False,False,"The claim that tool design explains the cost gap is too strong, since HIFLD's results are also the largest and data size explains part of it."
+6751344754,240,claim overstated,False,False,"The 37% saving depends on a client that sends every tool on every step, and the draft should describe the change as hiding map-widget tools."
+6752166488,193,numbers did not reproduce,False,False,"The README said 2,115 of the 9,012 points outside every digital study still fall on an indexed panel, but the count of no-NFHL points with a FIRM panel ID is 2,127, and the notebook did not compute that figure; the reviewer corrected it."
+6752166488,193,readability,False,False,counts.csv and headline.json store counts as floats (7966.0) because summarize() mixes types in one Series.
+6752166488,193,readability,False,False,The 'All' margin in spot_check_summary.csv reads oddly for substations because off-site points have no footprint label.
+6752166488,193,process,False,True,"The branch history holds an 18 MB CSV from an earlier commit, which a squash-merge keeps off main."
+6753343340,195,other,False,False,"The notebook had a dead `assert ALBERS` and a cell argument for it, which the reviewer removed."
+6753343340,195,other,False,False,"`timings[""total""]` in summary.json left out the roughly 10-minute section 10 byte tally, so the reviewer moved it after that section."
+6753343340,195,claim overstated,False,False,"The PR body said ""1% of random patches"", but the held-out negatives show 1.3%, so the reviewer changed it to ""about 1 in 100 (1.3% on held-out negatives)""."
+6753343340,195,readability,False,False,"The notebook is over the line budget, though the README explains why and it reads top to bottom."
+6753343340,195,other,False,True,"The 230 kV+ held-out samples are small (n=29), so the reviewer flagged it as a caveat for the draft."
+6753343340,195,other,False,False,"The hand check was done by an agent on NAIP chips, not by a person, which the reviewer flagged as a caveat for the draft."
+6753343340,195,other,False,True,"Precision by voltage can't be measured, since a detection has no voltage."
+6775847360,192,process,False,False,plant0_assets.csv still contained the hidden simulated failure point fails_at although the README says the file holds observed fields only; the reviewer dropped the column and re-ran.
+6775847360,192,readability,False,True,"The README gave the runtime as about 80 s, but the clean run took 137 s including the first uv sync, so the reviewer changed it to 1–2 minutes."
+6775847360,192,readability,False,False,"The report text hard-codes 4% and the other growth rates instead of building them from growth_cases (optional cleanup, not done)."
+6776172735,204,readability,False,False,"The notebook heading said ""Four states have no list to check against"" over a section covering six states; the reviewer corrected it to ""Six states can't be checked."""
+6776172735,204,numbers did not reproduce,False,False,"The README said the first run takes under a minute, but the reviewer's cold run took 88 s, so the reviewer changed it to about a minute and a half, then about 10 seconds."
+6776172735,204,source misread,False,False,"A notebook comment dates HIFLD's levels to ""2023–2024"", but PR #153 says 2022–2024; this was passed to the Draft job rather than fixed."
+6776256137,221,other,False,False,"The Status Book now lists 22,792 participating communities against 22,791 in the PR, which the reviewer calls upstream drift."
+6776256137,221,other,False,True,"The reviewer's fresh run hit one transient NFHL timeout (Wakefield, MI, 1 claim), which the README already describes; the worker likewise reported timeouts on its own fresh run."
+6776256137,221,other,False,False,"The new OpenFEMA probe cell raises after retries on any non-200 response, so a future 404 would fail the whole run; the reviewer notes it as non-blocking and left it unchanged."
+6776362624,248,claim overstated,False,False,"The restoration notebook said ""almost none"" of the lit territory was clear on July 4–6, but the cloud mask rates none of it clear; the reviewer corrected the wording."
+6776362624,248,readability,False,False,"The README table's DR-4757 ""6 of 24 county nights"" counts nights 0–1 while the Heimdall rows count nights 1–2, and the table did not say so; the reviewer added a label."
+6776362624,248,other,False,False,"The README runtime was stated wrongly (the worker reported 13 min); the reviewer's clean run took 9m31s, and the README now says 10 to 13 minutes."
+6776362624,248,readability,False,False,"The code is about 1,480 lines, over the ~1,000-line target, though the reviewer judged it clear enough that this does not block."
+6778053943,191,readability,False,False,"The README run line understated the runtime and omitted the ~200 MB Chromium download on first run, so the reviewer changed it to 12-15 minutes and added the note."
+6778053943,191,claim overstated,False,True,"The CDN results come from nginx stand-ins, and real CDNs may serve mixed bytes rather than drop the connection."
+6778053943,191,other,False,True,"""Most used"" is only a proxy based on ArcGIS Online views, not HIFLD Next traffic."
+6778053943,191,other,False,False,The CloudFront flat-rate tiers need re-checking against AWS's live pricing page.
+6778053943,191,other,False,True,The reload errors on unchanged layers remain unexplained.
+6804237780,206,source misread,False,False,"The notebook described the passing Harvard copies as having a Census file URL, but they are USGS records and the Census TIGER copy is scored by hand; the reviewer fixed this."
+6804237780,206,claim overstated,False,False,"The notebook said the source link fails everywhere, but Harvard scores 5 of 6 on that check, so the reviewer changed it to 'outside Harvard's data.gov records' (which also cleared a ruff E501 warning)."
+6804237780,206,other,False,False,The README did not say the notebook doesn't query the Wayback Machine; the reviewer added that.
+6804237780,206,other,False,False,"The DataCite Collected date is read as the source date in part 1 and as coverage in part 2, though the overall result would not change either way."
+6804237780,206,other,False,False,Check 2 for HIFLD Next is lenient because any column named like a date counts.
+6804237780,206,claim overstated,False,False,"The 4 copies that pass are one-off releases, so 'checkable' does not mean 'current'."
+6804669968,235,numbers did not reproduce,False,False,"The README's refetch count was wrong and was changed to 104 of 150, since PC04-3 fetched in this run."
+6804669968,235,claim overstated,False,False,"The README's ""Of the 7 errors any checker let through"" was not scoped to the first batch, so the reviewer scoped it."
+6804669968,235,numbers did not reproduce,False,False,"The README's cost totals were wrong or unclear; the reviewer set them to $2.12 for the first batch, $2.91 for the later batch and $5.06 for all committed answers."
+6804669968,235,claim overstated,False,True,"The later batch has no passing claims of its own, and its ""missed context"" is broader with passages cut knowing the fix, so the Draft job should take care when using it."
+6804669968,235,claim overstated,False,False,Recall depends on the 20 disputed exclusions; it would be about 87% if all 20 had been kept and missed.
+6804669968,235,other,False,False,"N1-23 and N1-24 are the same claim, so one is counted twice."
+6804669968,235,process,False,False,"data/later_extraction.jsonl quotes internal ""Check before publishing"" items naming founders and links 443 internal Notion pages, 88 of which main already publishes; this is flagged to founders as a possible redaction."
+6809917021,205,run failed,False,False,On a fresh machine every DuckDB step in tiling_benchmark.py failed and the summary cell raised a KeyError because INSTALL spatial was missing before LOAD spatial; the reviewer fixed it.
+6809917021,205,readability,False,False,The README speedup row gave only the headline figure; the reviewer added the 4.0x figure against tippecanoe alone.
+6809917021,205,readability,False,False,The README did not say that the per-class medians and '19 of 25' are computed from tiling_benchmark.csv rather than read from the summary files; the reviewer added a note.
+6809917021,205,process,False,False,"pandas, pyarrow and pmtiles are imported but only arrive transitively."
+6809917021,205,process,False,False,outputs/sample-fixes/ was copied by hand.
+6809917021,205,readability,False,False,portolan_check.py line 140 says 'step 3' for what is Step 2.
+6809917021,205,readability,False,False,BENCH_PER_CLASS and BENCH_LARGEST are not documented in the README.
+6809917021,205,numbers did not reproduce,False,False,"A second run of portolan_check.py showed ±1 on errors and warnings, caused by one connection reset while reading a README."
+6811516859,196,claim overstated,False,False,"The README said software platforms are never recorded per endpoint, but live/*.csv has a platform column; the reviewer corrected the README and added a note not to republish that column as a list."
+6811516859,196,numbers did not reproduce,False,False,"The README left out the INSEE 404 starting 02:15 UTC on Oct 24, two hours after the shutdown-days cutoff; the reviewer added it as background."
+6811516859,196,claim overstated,False,False,"The README's ""100 to 175 a day"" capture rate was stated too exactly, and the reviewer changed it to ""about 100 to 175 a day""."
+6811516859,196,readability,False,False,"The notebook doesn't show which 4 endpoints went down or how the 10 controls did, so a reader has to cross-reference outages.csv with endpoints.csv; a joined table would help."
+6813271833,247,run failed,False,False,"The run crashed in NAIP chip drawing from a clean data directory because Planetary Computer returned naip:year as a string for some items and an int for others, so sorted() raised TypeError; the reviewer fixed it."
+6813271833,247,run failed,False,False,A connection reset while opening a NAIP COG crashed the run; the reviewer added GDAL HTTP retry settings.
+6813271833,247,missing requirement,False,False,The README lacked the held-out false-positive rate at the 1% rule (1.9% against 1.3% for the first CNN); the reviewer added it.
+6813271833,247,claim overstated,False,False,"The new hand check was done at the loose 1% rule, not at the strict 0.97 cutoff, so the 23-37% figures should be presented as one run with a known spread; this is a note for the Draft job."
+6813271833,247,readability,False,False,"The whole notebook is over the size budget, though the README says so and it does not block."
+6832481346,249,source misread,False,False,"The README cited the FL 91 / LA 39 / TN 21 split for hospitals with three or more storms, but the run did not print it, so the reviewer added it to the run output."
+6832481346,249,claim overstated,False,False,"The README said the COUNTYFIPS join reproduces the agent's counts exactly, but repeaters are 697 against the agent's 696; the reviewer corrected the wording."
+6832481346,249,claim overstated,False,True,"The window is 2014–2025, not 14 years (noted for the draft)."
+6832481346,249,other,False,False,The ranking uses total hours to 90% restored rather than customer-hours out (noted for the draft).
+6832481346,249,claim overstated,False,False,"""Top 10 right"" accepts any of the 16 hospitals tied at four or more storms, so the 10/10 correctness is looser than it sounds."
+6832481346,249,other,False,False,The hospital layer's vintage should be checked before calling it a 2024 snapshot.
+6832715979,208,other,False,False,"The scoring helper found_in let a number match a digit inside an address or ZIP, producing a false 'reproduced' for f01 repeat 2; the reviewer fixed it."
+6832715979,208,other,False,False,"The SQL extractor's case-insensitive prose-aside cutoff fired on ' (COUNTYFIPS ' and truncated n01 repeat 1's valid SQL, a false negative; the reviewer fixed it. It cancels the other scoring error, so totals stay 29/10/1."
+6832715979,208,numbers did not reproduce,False,False,The README breakdown of the 10 'with effort' proxy answers was wrong; the reviewer corrected it to 7 that group by status and 1 that lists rows to count.
+6832715979,208,other,False,False,"The notebook said the proxy is about 40 lines (now about 60), and the run.sh cost note was off (now about $1.20 and 9 minutes); the reviewer corrected both."
+6832715979,208,claim overstated,False,False,"The proxy's license and agency values are partly its own judgment, which is flagged as a note for the draft."
+6832715979,208,other,False,False,"Two README figures (23 answers with no retrieval date, the alias explanation) are hand counts not stored in outputs/, and the 9-minute wall time isn't stored either."
+6833439858,234,claim overstated,False,False,"The 100 MW threshold drives part of the result: Dominion's ""in excess of 100 MW"" is read as 100, so 34 of its 76 large loads sit on the line, and counting only needs above 100 MW gives 17 of 181 withdrawn (9%).}</br>"
+6833439858,234,claim overstated,False,False,"Dominion's 13 cancellations are not all old 2023-24 requests; 4 were presented in October 2025 (DOM-2025-0050, -0055, -0057, -0068), and only 9 are from 2023-24.}</br>"
+6833439858,234,source misread,False,False,"One of the 10 'solution shown first' withdrawals was priced at $0M (ComEd-2025-027), so the priced-solution count was overstated.}</br>"
+6833439858,234,other,False,True,"Costs exist only for needs with a solution, and some may be double-counted (Dayton).}</br>"
+6833439858,234,process,False,False,"Two answer-key fixes were made after seeing model output, noted as disclosed in the draft notes.}</br>"
+6836590806,263,source misread,False,False,"The README said USGS's record was empty at the transmitted Drayton 2021 crest, but the approved value at that hour is 15.12 ft, so the 48.44 ft was a run of bad readings rather than a crest USGS lowered; the reviewer fixed the text."
+6836590806,263,claim overstated,False,False,"The 1,213 ft garbage-reading example is not in the committed data, so the reviewer replaced it in the README and notebook with the 883 ft reading that is in cache/fullyear_check.csv."
+6836590806,263,numbers did not reproduce,False,False,"The README gave the cache size as about 15 MB and run time as about a minute, but a clean run is about 20 MB and 20 s; the reviewer corrected it."
+6836590806,263,claim overstated,False,True,The >1 ft rows and the worst-case table are mostly sensor garbage and must not be described in an article as USGS revisions.
+6836590806,263,claim overstated,False,True,"The headline figure is crest-to-crest agreement when the feed worked, since 168 gage-years with no transmission near the crest were excluded."
+6836590806,263,other,False,False,The flood-category flip count includes the action stage.
+6836590806,263,other,False,False,The spike cannot confirm the French Broad Helene discharge figure.
+6836590806,263,process,False,False,The __marimo__/session/ directory could be gitignored.
+6861232023,273,claim overstated,False,False,"The card said all 95 MW of matched 2024+ units were still marked planned, but 95 MW of them are marked cancelled."
+6861232023,273,claim overstated,False,False,The card's claim about missing operating storage being more exposed to hazards was fixed to say it holds on 3 of 4 hazard measures.
+6861232023,273,source misread,False,False,The Esri map date was misdescribed; it is the date the data was last edited.
+6861232023,273,source misread,False,False,PEDP's example layer was misstated; it is Hospitals.
+6861232023,273,source misread,False,False,"The HIFLD Next archive on DataLumos was published 2025-11-21, not 2025-08-26 as the report said."
+6861232023,273,claim overstated,False,True,The README line 36 and batteries.py line 66 wording '2023-09 and earlier' is true only for Generating Units; this is left in Notes for the draft.
+6861347519,257,claim overstated,False,False,"The card said TeraWulf buys no unbundled RECs, but p. 7 only says it doesn't ""rely on"" them; the reviewer corrected the wording."
+6861347519,257,claim overstated,False,False,"The card said NJ inspectors found DataOne's engines first, but the order doesn't say who found them; the reviewer reworded it to cite the order's investigation."
+6861347519,257,other,False,False,"The card left out the p. 13 ""Power Sourced"" headline, which the reviewer added."
+6861347519,257,other,False,False,Hunterbrook's short position was undated and the card didn't say what Hunterbrook reconstructed (90 of 195 MW from NYPA's market-based HLF program); the reviewer fixed both.
+6861347519,257,process,False,False,"The card's Timeliness and Idea scores were off: Timeliness is now 1 and Idea is 2, because Hunterbrook already reported the footnote in 2024; the total stays at 8."
+6861806217,271,claim overstated,False,False,"The notebook and README said ranking was done within each storm, but the code centers each storm on its means and then ranks, so the reviewer reworded the text."
+6861806217,271,claim overstated,False,False,"The text said almost none of the Aug 1–2 pixels is clear when the clear share is 0.0, so the reviewer changed it to none."
+6861806217,271,process,False,False,"The notebook downloaded an unused Heimdall storms.csv, along with the heimdall_storms and zenodo returns, which the reviewer removed."
+6861806217,271,process,False,False,"The committed summary.json held timings from a cached rerun rather than the fresh-clone run, so the reviewer replaced it with the fresh-clone timings (454 s)."
+6861806217,271,readability,False,False,"The notebook runs 1,114 lines, slightly over the length budget, though the reviewer accepted it."
+6862129408,223,source misread,False,False,"AEP's Shreveport samples start in 2016, not 2017, so the reviewer fixed the date in 1_documents.py and 3_results.py."
+6862129408,223,claim overstated,False,False,"A multi-sample page that both models reject loses all of its samples, not all but one, so the reviewer corrected 3_results.py and the README now says which of the 3 lost pages was which."
+6862129408,223,claim overstated,False,False,"The README did not say the national estimate rests on PacifiCorp's mix; on AEP's mix the same formula gives about 14x as much, so the reviewer added that caveat."
+6862129408,223,readability,False,False,"The sizing cell's JSON keys still say 'PacifiCorp' when it runs on AEP, and the reviewer left this unfixed because renaming would change committed outputs."
+6862129408,223,readability,False,True,"The folder is 1,522 lines across three notebooks, over the ~1,000 target, though the reviewer accepted it as is."
+6862975965,272,run failed,False,False,"The committed ./run.sh failed from a clean checkout after 27 s because the notebook ran LOAD spatial without INSTALL spatial, so it only worked where the DuckDB extension was already cached; the reviewer added INSTALL spatial."
+6862975965,272,claim overstated,False,False,"The README wording on the 803 dropped lines read as if all of them were missing from the 345 kV count; the reviewer corrected it to '803 of 94,619 ... two of them are 345 kV'."
+6862975965,272,readability,False,False,The README's column-only counts did not name Texas counties and gave a different byte range; the reviewer edited it to name Texas counties and state 0.04 to 0.10 MB.
+6882282670,278,claim overstated,False,True,README short answer compared 16% of points to PG&E service accounts without saying so; reviewer edited it to state the points-versus-accounts mismatch.
+6882282670,278,claim overstated,False,False,README's hospital statement did not say PG&E gives no hospital count to check against; reviewer reworded it to say HIFLD Next has one open hospital inside.
+6882282670,278,claim overstated,False,True,"README said the misses are mainly water and communications, though PG&E publishes no sector breakdown; reviewer softened it to 'probably mostly'."
+6882282670,278,process,False,False,"run_seconds in results/headline.json changes on every run, so the working tree is dirty after each run."
+6882282670,278,other,False,False,The two school-district layers are pinned at v1.0.0 while the other layers resolve to their newest version.
+6882282670,278,other,False,True,One Kings Canyon match is an online school; the README already flags it.
+6882486041,275,claim overstated,False,False,"The README said values were scored against the results table, but the truth is the page's text layer, scored only where the table also has the value; the reviewer corrected the wording."
+6882486041,275,readability,False,False,"The folder is now about 2,200 lines of Python against the ~1,000 target, though it still reads top to bottom and earlier reviews accepted the size."
+6882486041,275,other,False,True,"The count check works only on born-digital pages, and scanned pages are untested; the README says so."
+6882486041,275,other,False,False,Scored values are only a subset (409 of 551 compared).
+6882486041,275,other,False,True,The results cover one plant and one lab layout.
+6883398508,197,other,False,False,"The 'What this doesn't show' cell told readers to set CENSUS_API_KEY, which the code never reads; the reviewer rewrote it to name DC_API_KEY for the Data Commons MCP path, note that a Census key would have to be appended by hand, and point to #282."
+6899163056,284,readability,False,False,"The notebook said ""five dependency types"" but then listed six; the reviewer fixed it."
+6899163056,284,source misread,False,False,"The README said HIFLD `SUB_1`/`SUB_2` were counted, but the code counts only `SUB_1`; the reviewer fixed it."
+6899163056,284,claim overstated,False,False,The README described `result_table.png` as coming from the notebook when it is a screenshot; the reviewer changed the caption to say so.
+6899163056,284,readability,False,False,"In headline.csv the 'Grid owner' row's HIFLD column holds the substation-name count rather than 0%, which could mislead; the reviewer advised citing the README framing."
+6899163056,284,other,False,False,"The card's 16.9% (2,753 of 16,317) uses all HIFLD plants as the denominator while the spike's 15.6% uses EIA operating plants, so the denominator must be named."
+6899576166,211,claim overstated,False,False,"The README said only ""a few"" of the 55 unmatched HIFLD stations were mislocated duplicates, but about nine are the same station plotted 0.4 to 5 km away, and OSM-only also holds backcountry stations HIFLD lacks."
+6899576166,211,claim overstated,False,False,"Only HIFLD stations are routed, so the beyond-30-minute share leans high, which the README did not say."
+6899576166,211,numbers did not reproduce,False,False,"The README's mutual-aid sensitivity wording (""less than half a point"") did not match the run's ""at most 0.05 points""."
+6899576166,211,numbers did not reproduce,False,False,"The documented run time of 10.4 minutes differed from the reviewer's clean-checkout 9.5 minutes, so the README now gives a range."
+6899697295,213,run failed,False,False,"From a clean checkout, ./run.sh failed twice because FEMA NFHL identify returned HTTP 200 with an error body that get() did not retry; the reviewer added retries with backoff and cut the thread pool from 8 to 4."
+6899697295,213,claim overstated,False,False,"The README's 'you need both maps' holds only for the moderate stormwater scenario, since the Extreme 2080 map alone leaves only 1.0% of flooding sensors unmapped, so the reviewer qualified it."
+6899697295,213,process,False,False,"The committed summary.json (283 s) came from a warm rerun rather than the 9 min 44 s clean run, and the README did not say so until the reviewer added it."
+6899697295,213,other,False,False,"The README gave no guidance for when NFHL is down, so the reviewer added it."
+6899697295,213,other,False,False,"The notebook uses the latest event in the feed, so counts will drift after the next data refresh."
+6899697295,213,process,False,False,The 604 KB __marimo__/session/notebook.py.json is committed; it is harmless and could be gitignored later.
+6899851863,100,run failed,False,False,"Two Census geocoder batches returned an HTML 'Request Rejected' page with HTTP 200, which geocode() cached permanently, leaving 2,000 CMS hospitals without coordinates so hospital outputs did not reproduce from a clean run."
+6899851863,100,numbers did not reproduce,False,False,On the reviewer's clean run hospital agreed adds were 271 instead of 333 and the hospital hand check fell from 108 labels to 10.
+6899851863,100,process,False,False,The hand-check merge used an inner merge that silently dropped 98 labels; the reviewer added an assertion that every label matches the sample.
+6899851863,100,readability,False,False,"The README 'biggest piles' for schools (6,841) and plants (2,840) wrongly included agreed moves that need no person; the reviewer corrected it."
+6899851863,100,numbers did not reproduce,False,False,"Even after the fix, hospital agreed adds came to 331 against the committed 333 because the live geocoder placed two rows differently; the README now notes this."
+6899851863,100,claim overstated,False,True,'Agreed' is not 'verified': agreed plant adds were contradicted 12 of 22 times on the hand check.
+6899851863,100,other,False,True,Removals cannot be confirmed from imagery.
+6899851863,100,readability,False,True,"registries.py is 1,398 lines, over the roughly 1,000-line target, though the reviewer accepted it."
+6925359595,291,claim overstated,False,False,"The 50-of-75 figure lacked the qualifier 'in more than half of block groups', which the reviewer added on the card."
+6925359595,291,missing requirement,False,False,"The EJ-index movement lacked the 26% to 99% range of block groups moved, which the reviewer added."
+6925359595,291,claim overstated,False,True,"The 'current' tier omitted the low-life-expectancy exception, so the reviewer added it (the worker's report mentioned it only under the evidence against)."
+6925359595,291,other,False,False,"The June lead-paint date, EJAM #681 and PEDP's docs table were not checked by the reviewer and are carried under Notes for the draft."
+6925567180,290,claim overstated,False,False,"The California notebook's Result cell said WaDE's California table never had a priority date, which contradicted its own 100% agreement on 2,306 rights; the reviewer reworded it."
+6925567180,290,numbers did not reproduce,False,False,"The README gave Colorado's run time as 63–109 s, but the reviewer's run showed Colorado's download alone took 399 s, so it was changed to 1–7 min with a note that counts change daily."
+6925567180,290,readability,False,False,"Python totals about 1,480 lines against the ~1,000 target, though the README explains why and the reviewer accepted it."
+6956780928,298,claim overstated,False,False,"The worker said Brier ranks the forecasts the same way as log loss, but raw AIFS and NBM swap places between the two metrics at all three leads; the reviewer fixed the card to say Brier puts the market first and corrected AIFS second."
+6956780928,298,claim overstated,False,True,"The Argument needed to say no model made money 'reliably' after fees; the reviewer added the word, which the worker's report had already flagged as a wording caveat."
+6956780928,298,source misread,False,False,"The Crosier summary was imprecise: the ~10% is pooled RMSE, and NBM's updates move about four times further toward the market than the reverse; the reviewer corrected it."
+6956780928,298,source misread,False,False,Gandhi's +0.287 figure was not marked as a mid-price edge; the reviewer added the label.
+6956780928,298,numbers did not reproduce,False,False,The README says 1.05 where the CSV gives 1.0445; the reviewer left it as a note for the draft rather than blocking.
+6957063749,297,readability,False,False,"The notebook's 'What didn't work' section omitted the blocked EIA-860 download, which was only in the README; the reviewer added it."
+6957063749,297,readability,False,False,"The 'Six public files' text did not say PUDL supplies two of them, so the five-row table did not add up; the reviewer added a note."
+6957063749,297,process,False,False,"The issue comment and card gave a runtime of ~25 s, but the README's ~15 s is correct; the reviewer corrected the card."
+6957063749,297,readability,False,False,PacifiCorp's 2.8% and the named utilities come from the outputs but the notebook does not print them.
+6987705528,303,process,False,False,"The README said the run takes about 1.5 minutes, but the reviewer measured 2m30s, so the reviewer changed the README to say 2 to 3 minutes."
+6987705528,303,claim overstated,False,False,"The result should be framed as plugged-well counts, not dollars, since the issue asked about dollars."
+6987705528,303,other,False,False,"13.9% of plugged wells sit in both the plugged and unplugged groups, which the reviewer flagged for the draft."
+6987705528,303,claim overstated,False,False,"Without California the within-state school odds ratio is 1.27, which favors plugged wells, and this was not in the report."
+6987705528,303,other,False,False,The program size is given as $4.4B in one place and $4.677B in another.
+6987705528,303,process,False,False,"The run_seconds value in summary.json changes on every run, which the reviewer called harmless."
+6988044763,302,other,False,False,"The README's run time was stated too narrowly, and the reviewer widened it to the 214 to 271 s range seen across runs, which is about 4 to 4.5 minutes."
+6988044763,302,claim overstated,False,False,"Rule D's 0.999 IoU is close to circular because it scores the 2012 lines against the 2012 layer, although the README frames this honestly."
+6988044763,302,readability,False,False,The notebook's sources table omits BOEM.
+6988044763,302,other,False,False,"In download_zip, the result of requests.head isn't checked."
+6988988579,301,numbers did not reproduce,False,False,"Live roster drift moved the 13-state counts by a few rows (47,670 centres vs 47,669; 163,759 layer rows vs 163,743), though no rate changed."
+6988988579,301,source misread,False,False,The README credited Maryland with a licence the notebook does not name; the reviewer repointed it to each state's terms in rosters.csv.
+6988988579,301,readability,False,False,"The Results heading did not note that live rosters drift, so the reviewer added a note."
+6988988579,301,other,False,False,"At child_care.py:657 DC's city field is mapped to the full address, affecting only the output layer."
+6988988579,301,process,False,False,Some evidence URLs in hand_check.csv contain family-home provider surnames and should be trimmed before the layer is promoted.
+6988988579,301,claim overstated,False,True,The 'nearer 30%' found rate rests on only 25 Overture-only matches whose labels are AI calls no person has checked.
+6988988579,301,readability,False,True,"The notebook is a little over the size target, mostly because of the 13 roster readers, though it reads top to bottom."
+6989294585,300,run failed,False,False,"The first clean-checkout run exited 1 with an AssertionError because an Ohio DOC page returned 502, which shifted facility IDs and broke the hand-check labels keyed by facility_id."
+6989294585,300,other,False,False,"Points placed by an Overture name match inherited the state licence instead of CDLA-Permissive-2.0, which the README says they get."
+6989294585,300,process,False,False,pillow was imported directly by rebuild.py but not declared in pyproject.toml and uv.lock.
+6989294585,300,readability,False,False,The README did not say that a partial state scrape is cached and that data/states/<ST>.csv must be deleted and rerun if a state site was down.
+6989294585,300,other,False,False,The Oklahoma scraper uses wardens' names as facility names.
+6989294585,300,other,False,False,"Delaware's community-corrections page returns 404, which was already the case in the committed run."
+7021230749,308,claim overstated,False,False,"The README credited the jail lists with 22% of HIFLD county records within 1 km, but that figure (779/3,463 = 22.5%) counts any rebuilt facility; the jail lists alone reach 19% (664/3,463), so the reviewer edited the README line to give both."
+7021230749,308,readability,False,True,"The notebook is about 1,300 lines, over the 1,000-line target; the README explains why and the reviewer accepted it as is."
+7021230749,308,other,False,False,"The run hit a transient Alaska PDF reset, which it retried, and a Delaware 404 that was already in the committed run; neither affected the outputs."
+7067226624,317,readability,False,False,The README did not explain why the results count 316 paused counties while the join table shows 310 (seven independent-city and merged-government records join at county level); the reviewer added this to the README.
+7067226624,317,claim overstated,False,True,"The breakdown of the 59 unmatched Calyx rows was a one-off manual check that run.sh does not rerun, and the README did not label it as such; the reviewer added the label."
+7067226624,317,readability,False,False,"The notebook has no closing 'Result' cell, so the verdict lives only in the README."
+7067226624,317,claim overstated,False,False,'Calyx confirms 329 of 403' is strictly 329 of 399 distinct names.
+7067571042,319,numbers did not reproduce,False,True,"The plain-script fetch count varied between runs: 7 records pages refused on the reviewer's run against 8 on the worker's, because NM's page loaded this time."
+7067571042,319,readability,False,False,"survey.py lines 194 and 297 hard-code two prose lists (the states where bills died, and Indiana, Illinois and California), which match the data today but could drift."
+7067571042,319,claim overstated,False,False,"Residency-on-form coding is loose: Idaho's question is asked 'for tracking purposes only', and NJ has an optional residency field but is coded 'no'."
+7067571042,319,readability,False,False,The README did not say the fetch count varies by run or that the 6 refused JustFOIA forms are all 6 in the sample; the reviewer fixed it on the branch.
+7109934142,324,claim overstated,False,False,"NYU's coastal rank 151 was presented in a way that could imply FEMA ranked NYU low, when it is top 16% of coastal-scored hospitals but about the top 2% of all hospitals; the reviewer added both framings to the card."
+7109934142,324,source misread,False,False,"The card said KFF reports about 170 hospitals, but KFF says more than 170; the reviewer corrected it."
+7109934142,324,other,False,False,"The FEMA §3.3 quote lacked FEMA's next sentence, which the reviewer added."
+7110413997,323,run failed,False,False,"crosswalk.py printed a RuntimeWarning (Mean of empty slice) for the one untestable field EFFECTIVE_TO_DATE; the reviewer fixed it by running the agreement calculation only when _has_both.any(), with numbers unchanged."
+7110413997,323,process,False,False,"Each run rewrites outputs/summary.json and archive_manifest.json even though only timestamps and runtimes change (noted, not changed)."
+7110413997,323,readability,False,True,"The notebook reports its failures (out-of-sample status lookup, 62% name match) in place rather than in a closing 'what didn't work' cell; the README covers them."
+7202625359,331,other,False,True,The two GDAL rows could not be re-verified because the review sandbox has no Docker and they came out 'not run'; the reviewer relied on the worker's committed run.
+7202625359,331,readability,False,False,"The marimo notebook is 961 lines, near the size budget."
+7788718691,337,readability,False,False,"The run log prints ""0 data-center features"" for the skipped OSM cross-check as if it were a result, which could be mistaken for a finding."
+7788718691,337,readability,False,False,"README calls the 2 Moses Lake campuses ""located but outside any Group A system"" while summary.md calls them ""unresolved"", though they are the same 2 campuses."
+7788718691,337,readability,False,False,"The ""low bound"" label in count.csv mentions OSM, but it actually means confirmed with a primary record."
+7788718691,337,process,False,False,"The notebook reads ../us-substations-verified/dataset/us_substations.csv from outside its own folder, for location checks only, and the report does not mention this."
+7789414186,338,claim overstated,False,False,"The README understated the first-run time and the 15 GB disk figure had not been re-measured; the reviewer's full download did not finish, so the README now says a first run can take up to a couple of hours."
+7789414186,338,other,False,False,"The 70-facility hand check was drawn from the first 35 states only, so no precise error rate should be stated from it."
+7789562099,334,numbers did not reproduce,False,False,"The clean-checkout run took 26 minutes, not the roughly 21 minutes stated, so the reviewer changed the README to say 21 to 26 minutes."
+7789562099,334,numbers did not reproduce,False,False,"Latency percentiles vary run to run (fetch p90 was 4 to 18 s against the 4.4 s reported), so the reviewer told readers to trust the medians."
+7789562099,334,numbers did not reproduce,False,True,"The Wayback Availability API count drifted to 44 later captures against the 41 reported, which the README already says can happen; the reviewer added a note on count drift."
+7789562099,334,claim overstated,False,False,"The report said Common Crawl reset every connection, but its crawl list sometimes loads while index lookups still reset, so the reviewer corrected the README."
+7817479586,340,readability,False,False,"The notebook is over the 1,000-line target in total, though its Python is 934 lines and under it."
+7817479586,340,numbers did not reproduce,False,False,"The re-run differs from the committed outputs only in the run time in results/summary.md (5 s vs 31 s), which the reviewer left."
+7872284790,347,readability,False,False,The README's Run it section could state that the console output is a plain-text log and that the tables are written to results/.
+7872403136,345,claim overstated,False,False,"The article should state that the Botetourt key vote is the 2025-06 performance agreement, since the 63-acre rezoning was in 2024-11, so the report's framing of that case is unclear on which vote it uses."
+7872403136,345,readability,False,False,"The 'five held votes' list in the report names six counties because two are counted together, which is confusing."
+7872403136,345,readability,False,False,"The first-open-record table covers held cases only, which should be made clear in the draft."
+7872459695,346,process,False,False,"README says the run writes screenshot.png, but the file is actually committed rather than generated by the run."
+7872459695,346,readability,False,False,The runtime stated in the README is understated; it actually takes closer to a minute and a half.
+7872610162,348,readability,False,False,"The README never states the call on a full run in a single sentence (yes, about two minutes, $0, check each year's row count against the annual report since FY2018 was cut off)."
+7872610162,348,process,False,False,The committed sample_summary.csv contains unrounded timings.
+7872808202,349,claim overstated,False,False,"The README said all 12 sources had Wayback copies, but the lookup is flaky (4 of 12 came back empty on the reviewer's rerun), so the reviewer reworded the claim."
+7872808202,349,readability,False,False,"The README gave a run time of 9.5 minutes, but the reviewer's clean run took 10m29s, so the reviewer changed it to a 9.5 to 10.5 minute range."
+7872808202,349,other,False,False,"The notebook's Wayback lookup has no retry, which the reviewer left as a nonblocking note for the draft."
+7892474998,353,readability,False,False,"The code is about 1,500 lines, over the size budget, though the reviewer judged it split into readable notebooks that explain why."

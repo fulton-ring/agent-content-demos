@@ -1,0 +1,28 @@
+{
+ "output": {
+  "checks": [
+   "\"Needs OCR\" definition (under 50 characters of text layer on a scan or vector drawing) agreed with Tesseract's verdict on 198 of 200 seeded pages.",
+   "Ran it from a fresh clone following only the README, with no API key: took 13 min and reproduced every results file byte for byte.",
+   "Compared model outputs against two hand-keyed answer keys (404 Summary of Discharges values; 717 NRC numbers).",
+   "Checked Flash's NRC figure without the safety-blocked page: 98.5%."
+  ],
+  "clean_rerun": true,
+  "unchecked": [
+   "Could not reach ADAMS (adams.nrc.gov refused by egress proxy, www.nrc.gov/docs returned 403); used OSTI copies of the same NUREG reports instead.",
+   "Answer keys are small, each pipeline ran only once, and \"long\" is at most 127 pages."
+  ],
+  "failures": [
+   "adams.nrc.gov was refused by the egress proxy and www.nrc.gov/docs returned 403.",
+   "A first run (~$1.80) was discarded because Gemini's default thinking hit the token limit.",
+   "Haiku's API rejected the 25 MB scan, so whole-study scans scored only 33–65% for Haiku.",
+   "Tesseract → model broke on a sideways table and a ruled table, scoring 29–100% and producing up to 31 wrong-but-plausible values.",
+   "Text layer → model scored 0% on scans.",
+   "Gemini's safety filter blocked one NRC page about reactor fuel leakage, dropping Flash's overall image accuracy to 84%.",
+   "BM25 retrieval got only 2 of 10 counting questions.",
+   "OCR-text pipelines on old NRC scans scored only 67–85%."
+  ]
+ },
+ "usd": 0.009728,
+ "seconds": 3.723670721054077,
+ "error": ""
+}
