@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the notebook as a script, so every number in outputs/ comes from the code a reader sees.
+# Runs the current notebook; the corrected sampler may differ from the committed historical sample.
 set -euo pipefail
 cd "$(dirname "$0")"
 mkdir -p outputs

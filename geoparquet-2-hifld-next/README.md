@@ -3,7 +3,7 @@
 [GeoParquet 2.0](https://cloudnativegeo.org/blog/2026/11/geoparquet-2-0-released/) (released 2026-11-24) stores
 geometry in Parquet's native `GEOMETRY` type, with a bounding box per row group in the file's statistics.
 [HIFLD Next](https://hifld.publicenvirodata.org) publishes GeoParquet 1.1 with a `bbox` covering column. We
-converted a seeded sample of six HIFLD Next layers to 2.0 in ten ways. Then we measured file size, bytes
+converted a seeded sample of six HIFLD Next files to 2.0 in ten ways. Then we measured file size, bytes
 fetched over HTTP range requests for the same box and attribute queries in DuckDB and GeoPandas, whether the
 answers stayed the same, and which readers open the files. Issue:
 [#331](https://github.com/fulton-ring/agent-content-demos/issues/331).
@@ -24,15 +24,21 @@ who reads it**, not on the spec version alone:
 - **Nothing more than a year old opens a 2.0 file:** DuckDB 1.3.2, GeoPandas 1.0.1/pyarrow 19 and GDAL 3.10.3
   all fail. **polars 2.2.0**, the current release, fails too.
 
+**Sampling correction, 2026-12-23:** the saved NFHL water-lines results cover **South Dakota only**, not
+all 56 partitions. Their footer counts sum to **6,130,593**, exactly the catalog total; the previously
+reported count mismatch was our sampling bug. New runs exclude multi-file collections. The numbers below
+remain the historical run; they have not been regenerated with the corrected eligibility rule.
+
 ## Run it
 
 ```bash
-./run.sh    # needs uv and Docker; about 36 minutes; downloads ~690 MB and writes ~6.2 GB into data/
+python3 -m unittest discover -s tests -v  # offline regression with captured catalog metadata
+./run.sh    # needs uv and Docker; the historical sample took 36 min, ~690 MB downloaded, ~6.2 GB written
 ```
 
 `run.sh` runs the marimo notebook [`geoparquet_2.py`](geoparquet_2.py) as a script and writes `outputs/`, so
-every number here comes from the code a reader sees. To read it as a notebook: `uv run marimo edit
-geoparquet_2.py`. Docker is used only for the two GDAL rows of the reader table, through the official
+the committed numbers describe the historical run; the corrected sampler can draw a different sample.
+To read it as a notebook: `uv run marimo edit geoparquet_2.py`. Docker is used only for the two GDAL rows of the reader table, through the official
 `ghcr.io/osgeo/gdal:ubuntu-full-3.13.3` and `-3.10.3` images; without Docker those rows say "not run". Set
 `DATA_DIR` to put the data elsewhere, `REPEATS` (default 3) for the timing repeats, and `SEED` (default 331)
 for another sample.
@@ -40,21 +46,22 @@ for another sample.
 ## Data
 
 All public, read at run time from HIFLD Next's catalog API (`hifld.publicenvirodata.org/api`, 330 datasets,
-1,049 layers, 514 distinct GeoParquet files). Candidates are layers with at least 100,000 features and a 10 to
-500 MB file. We keep one layer per dataset, and polygons need above-median bytes per feature. Seed 331 drew:
+1,049 layers, 514 distinct GeoParquet files in the original run). New candidates must have exactly one
+GeoParquet asset, at least 100,000 features and a 10 to 500 MB file. Historical seed 331 incorrectly admitted
+a partition using the collection count. We keep one layer per dataset, and polygons need above-median
+bytes per feature. The saved run drew:
 
 | Class | Layer | Rows | Published | CRS |
 |---|---|---:|---:|---|
 | points | NFHL nodes | 349,459 | 29.1 MB, 4 row groups | EPSG:4269 |
 | points | North American rail network nodes | 250,084 | 13.2 MB, 3 | EPSG:4326 |
-| lines | NFHL water lines | 84,431 | 53.0 MB, 1 | EPSG:4269 |
+| lines | NFHL water lines, South Dakota partition | 84,431 | 53.0 MB, 1 | EPSG:4269 |
 | lines | North American rail network lines | 302,638 | 73.2 MB, 4 | EPSG:4326 |
 | polygons | 2020 census blocks, Pennsylvania | 336,985 | 134.5 MB, 4 | EPSG:4269 |
 | polygons | Voting districts | 158,444 | 384.3 MB, 9 | EPSG:3857 |
 
-All six are GeoParquet 1.1, WKB, ZSTD, with a `bbox` column. Nothing downloaded is committed.
-
-## How it works
+All six are GeoParquet 1.1, WKB, ZSTD, with a `bbox` column. No feature data is committed.
+Historical output labels and evidence: [outputs/README.md](outputs/README.md).
 
 Ten files per layer: the published file, GeoPandas 1.2 rewrites (1.1+bbox as a writer control, 2.0, 2.0+bbox,
 each unsorted and Hilbert-sorted, plus a sorted 2.0 file with 10,000-row groups) and two DuckDB 2.0.1 rewrites
@@ -66,7 +73,7 @@ every attribute plus the stored WKB bytes. The notebook explains each step.
 
 ## Results
 
-From the clean-checkout run (`outputs/`). **MB fetched, summed over the six layers**
+Historical clean-checkout run (`outputs/`). **MB fetched, summed over the six files**
 ([`mb_totals.csv`](outputs/mb_totals.csv), per layer in [`mb_by_variant.csv`](outputs/mb_by_variant.csv)):
 
 | Query, reader | published 1.1 | 2.0 | 2.0+bbox | 2.0 DuckDB-written | sorted 2.0 | sorted 2.0, 10k | sorted 2.0, 10k, DuckDB-written |
@@ -113,12 +120,10 @@ too. Rewriting with GeoPandas fixes the second. For the two EPSG:4326 layers, Ge
 
 ## What this means for HIFLD Next
 
-Converting changes no answers and makes files smaller. The read savings for DuckDB users come only from a
-writer DuckDB can prune on, and they match what the published file already gives anyone who adds the `bbox`
-filter. The real gain is that users no longer need to know the `bbox` column exists. The cost is every reader
-more than about a year old, plus polars today. The release post's advice holds for this catalog: for the widest
-audience, 1.1 with `bbox` is still the safer default. Publishing 2.0 alongside costs about 0.9 times the
-GeoParquet storage again.
+On the historical files, conversion preserves answers and shrinks storage. DuckDB's read savings require a
+writer it can prune on and match explicit `bbox` filtering of the published files. Users save that extra
+filter, but older readers and current polars fail. Keep 1.1+bbox for compatibility; a parallel 2.0 copy costs
+about 0.9 times the GeoParquet storage again.
 
 ## What didn't work
 
@@ -128,10 +133,11 @@ GeoParquet storage again.
   voting districts) ([`row_group_hits.csv`](outputs/row_group_hits.csv)). Only 10,000-row groups paid off.
 - **DuckDB doesn't prune on pyarrow-written 2.0 files** (see above). We didn't look for a workaround. It's an
   interop gap between two current releases, worth reporting to DuckDB.
-- The `gdal` wheel on PyPI has no binary and won't build here, and the pyogrio wheel's GDAL 3.12.4 has no
-  Parquet driver. So GDAL runs from Docker.
-- The catalog says NFHL water lines has 6,130,593 features; the file has 84,431. It got into the sample on the
-  wrong count and stays in, as a single-row-group case where nothing can be skipped.
+- Local GDAL wheels could not build or lacked Parquet support; GDAL therefore runs from Docker.
+- Our sampler used the first Parquet partition with the collection's count. NFHL water lines therefore
+  entered on the wrong eligibility count; its 84,431 South Dakota rows are a single-row-group case. The
+  catalog total is correct ([footer evidence](outputs/catalog-count-check.json)); the sampler now excludes
+  multi-file collections rather than silently changing this bounded file experiment into a national scan.
 - For an `https://` URL, GeoPandas (through fsspec) first sends a GET without a range and abandons it. Those
   requests are counted (`unranged GETs` in [`queries.csv`](outputs/queries.csv)) but their bytes are not.
 
@@ -139,9 +145,5 @@ GeoParquet storage again.
 
 - The network: the server is local, so times show reader work. Over the internet, fewer requests matter more.
   DuckDB-written files needed 277 requests against 1,105 for the published files.
-- Six layers from the middle of the catalog, one box and one attribute query each. Smaller layers have one row
-  group, so a format change can't help them.
-- Files written by HIFLD Next's own pipeline, and the readers we didn't test: SedonaDB, Spark, QGIS,
-  hyparquet. Nor GEOGRAPHY columns.
-- What we used instead of our own code: GeoPandas, pyarrow and DuckDB writers, RangeHTTPServer, the official
-  GDAL images, and geoparquet-validator. Our own code is the sampling, the query loop and the row hashes.
+- Six files, one box and one attribute query each; files with one row group cannot benefit from pruning.
+- HIFLD Next pipeline output, GEOGRAPHY columns or untested readers (SedonaDB, Spark, QGIS, hyparquet).
