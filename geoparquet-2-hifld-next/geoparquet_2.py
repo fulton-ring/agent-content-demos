@@ -29,6 +29,8 @@ def _():
     import pyarrow.parquet as pq
     from RangeHTTPServer import RangeRequestHandler
 
+    from catalog_sample import single_file_candidate
+
     DATA = Path(os.environ.get("DATA_DIR", "data")).resolve()
     OUT = Path(os.environ.get("OUT_DIR", "outputs")).resolve()
     DATA.mkdir(parents=True, exist_ok=True)
@@ -61,6 +63,7 @@ def _():
         pq,
         random,
         shutil,
+        single_file_candidate,
         statistics,
         subprocess,
         threading,
@@ -95,7 +98,8 @@ def _(mo):
     ## 1. The sample
 
     We walk HIFLD Next's catalog API down to the latest version of every layer and read its geometry type,
-    feature count and GeoParquet file size. Row-group statistics can only help a file with more than one row
+    feature count and GeoParquet file size. Only collections with one GeoParquet asset qualify: the count
+    describes the whole collection, not one partition. Row-group statistics can only help a file with more than one row
     group, so the candidates are layers with at least 100,000 features and a 10 to 500 MB file. That's the
     middle of the catalog: big enough to filter, small enough to rewrite eight times here. Many datasets are
     series of near-identical layers (50 states of roads, census blocks by state), so we keep one layer per
@@ -106,7 +110,7 @@ def _(mo):
 
 
 @app.cell
-def _(API, ThreadPoolExecutor, http):
+def _(API, ThreadPoolExecutor, http, single_file_candidate):
     def latest_collections(dataset: dict) -> list[dict]:
         """Follow a dataset catalog's child layers to each one's latest-version collection.json."""
         found = []
@@ -135,17 +139,10 @@ def _(API, ThreadPoolExecutor, http):
 
     catalog = {}
     for _c in _collections:
-        _gp = [a for a in _c["assets"].values() if a.get("type") == "application/vnd.apache.parquet"]
-        if _gp:
-            catalog[_gp[0]["href"]] = {
-                "id": _c["id"],
-                "dataset": _c["id"].split("/")[1],
-                "geometry_type": _c.get("hifld:geometry_type"),
-                "features": _c.get("hifld:feature_count") or 0,
-                "bytes": _gp[0]["file:size"],
-                "href": _gp[0]["href"],
-            }
-    print(f"{len(_datasets)} datasets, {len(_collections)} layers, {len(catalog)} distinct GeoParquet files")
+        _candidate = single_file_candidate(_c)
+        if _candidate is not None:
+            catalog[_candidate["href"]] = _candidate
+    print(f"{len(_datasets)} datasets, {len(_collections)} layers, {len(catalog)} single-file GeoParquet candidates")
     return (catalog,)
 
 
@@ -947,8 +944,10 @@ def _(mo):
     - **File size:** dropping `bbox` is the real saving for point layers; for lines and polygons, geometry
       dominates.
     - **Readers a year old can't open 2.0 at all,** and polars 2.2 can't open any 2.0 file today.
-    - **Sampling:** the catalog's `hifld:feature_count` for NFHL water lines says 6.1 million features; the
-      file has 84,431. It entered the sample on the wrong count and stays in, as a single-row-group case.
+    - **Historical sampling correction (2026-12-23):** the saved run selected only South Dakota's NFHL
+      water-lines partition (84,431 rows) while using the whole collection count for eligibility. The
+      catalog's 6,130,593 is correct: all 56 partition footer counts sum to it. The saved benchmarks still
+      describe that one partition; new runs exclude multi-file collections from this single-file workload.
     - **Measurement caveats:** GeoPandas reads an `https://` URL through fsspec, which first opens one GET
       without a range (to check whether the path is a directory) and abandons it. Those requests are counted
       separately (`unranged GETs` in `queries.csv`) and their bytes left out. The server is local, so times
