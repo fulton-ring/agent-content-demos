@@ -41,6 +41,11 @@ resource, no prompts.
 | 2, against the baseline | 4 | 5 | 8 | 17 | 2 |
 | 3, with operator inputs | 4 | 5 | 8 | 17 | 2 |
 
+**Update 2026-12-24.** The server has changed since this run. Re-running `./run.sh` now gives 4 FAIL in run 1
+and 3 FAIL in runs 2 and 3: 7.1.2 (null id now answered with HTTP 400 and -32600) and 10.1 (`/mcp` now sends
+`no-store`) pass. Only 1.1, 2.3 and 3.1.2 still fail. The table above is the 2026-12-23 run, kept as the baseline
+the fixes in #363 were measured against.
+
 **Passes:** hostile `Origin` refused with 403 (2.5), path traversal on the resource refused
 (5.4.1), capabilities and identity match the baseline (1.2, 1.4).
 
