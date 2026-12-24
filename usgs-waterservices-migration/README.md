@@ -49,6 +49,9 @@ NWISWeb pages go on their own dates ([Fall 2026 WDFN newsletter](https://content
 
 ## Results (run of 2026-12-23)
 
+*Live data moves with the windows. A re-run on 2026-12-24 gave 30 of 44 pairs matching, 9,554 of 9,994 values
+(95.6%) and median timings of 1.09 s legacy and 0.18 s new; every finding below held.*
+
 **49 call pairs tested.** 44 of them compare values: **29 of 44 match on every value**, and **9,532 of 9,990
 values match (95.4%)**. **Every legacy service we tested has a machine-readable replacement.** The card expected
 peaks, groundwater levels and the mapper to have none; they all do.
