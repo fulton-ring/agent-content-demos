@@ -245,7 +245,7 @@ def _(draw_parties, invoice_numbers, money, put, stamp):
 
     def draw_totals(c: canvas.Canvas, key: dict, layout: str, f: dict, y: float) -> None:
         font = "Courier" if layout == "C" else "Helvetica"
-        rows = [("Subtotal", "subtotal", f["subtotal"])]
+        rows: list[tuple[str, str | None, float]] = [("Subtotal", "subtotal", f["subtotal"])]
         rows += [("Sales tax 5.5%", "tax", f["tax"])] if layout == "A" else []
         rows += [("Freight", "freight", f["freight"])] if layout != "B" else []
         rows += [("Total", "total", f["total"])]
