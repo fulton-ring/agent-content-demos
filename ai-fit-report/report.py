@@ -13,6 +13,7 @@ def _():
     import time
     from datetime import UTC, datetime
     from pathlib import Path
+    from urllib.parse import urlsplit
 
     import httpx
     import marimo as mo
@@ -38,11 +39,14 @@ def _():
         re,
         time,
         trafilatura,
+        urlsplit,
     )
 
 
 @app.cell
-def _(mo):
+def _(
+    mo,
+):
     mo.md(r"""
     # Can a report built from a company's public site say where AI fits well enough to open a sales call?
 
@@ -71,7 +75,12 @@ def _(mo):
 
 
 @app.cell
-def _(BaseModel, Path, json, os):
+def _(
+    BaseModel,
+    Path,
+    json,
+    os,
+):
     # Settings come from the environment; the defaults reproduce the published run.
     WRITER_MODEL = os.environ.get("WRITER_MODEL", "anthropic/claude-sonnet-5.6")
     CHECKER_MODEL = os.environ.get("CHECKER_MODEL", "google/gemini-helium")
@@ -107,13 +116,19 @@ def _(BaseModel, Path, json, os):
 
 
 @app.cell
-def _(mo):
+def _(
+    mo,
+):
     mo.md(r"""
     ## Step 1. Read the public pages
 
     A plain HTTP fetch, then `trafilatura` to pull the readable text out of the HTML. BambooHR job pages
     are drawn by JavaScript, but the same post is served as JSON at `<post>/detail`, so we read that.
     A page that is blocked or returns almost no text is kept in the table as a failure, not dropped.
+
+    Text extraction drops links, and our first run showed that loses facts: a "Client Portal" button that
+    goes to a document-request service, or a resident login hosted by the property software. So each
+    page's text ends with the other sites it links to (minus social media, fonts and CDNs).
     """)
 
 
@@ -127,12 +142,18 @@ def _(
     re,
     time,
     trafilatura,
+    urlsplit,
 ):
     class Page(BaseModel):
         url: str
         status: int
         text: str
         note: str = ""
+
+    # Links to social sites, fonts and CDNs say nothing about how the company works.
+    SKIP_HOSTS = (
+        r"facebook|instagram|linkedin|twitter|x\.com|youtube|google|gstatic|cdn|fonts|w3\.org|apple\.com"
+    )
 
     def fetch_page(client: httpx.Client, url: str) -> Page:
         bamboo = re.fullmatch(r"https://[\w-]+\.bamboohr\.com/careers/\d+", url)
@@ -153,9 +174,17 @@ def _(
         if bamboo:
             job = response.json()["result"]["jobOpening"]
             html = f"<h1>{job['jobOpeningName']}</h1><p>Posted {job['datePosted']}</p>{job['description']}"
-        text = trafilatura.extract(html, favor_recall=True, include_tables=True) or ""
+        text = (trafilatura.extract(html, favor_recall=True, include_tables=True) or "")[:MAX_PAGE_CHARS]
         note = "almost no text (likely drawn by JavaScript)" if len(text) < 400 else ""
-        return Page(url=url, status=response.status_code, text=text[:MAX_PAGE_CHARS], note=note)
+        own_site = (urlsplit(url).hostname or "").removeprefix("www.")
+        hosts = {
+            host
+            for host in re.findall(r'href="https?://([^/"?#]+)', html)
+            if own_site not in host and not re.search(SKIP_HOSTS, host)
+        }
+        if hosts:
+            text += f"\n\nOther sites this page links to: {', '.join(sorted(hosts))}"
+        return Page(url=url, status=response.status_code, text=text, note=note)
 
     pages_by_company: dict[str, list[Page]] = {}
     with httpx.Client(
@@ -177,7 +206,9 @@ def _(
 
 
 @app.cell
-def _(mo):
+def _(
+    mo,
+):
     mo.md(r"""
     ## Step 2. What the report must contain
 
@@ -190,7 +221,10 @@ def _(mo):
 
 
 @app.cell
-def _(BaseModel, Field):
+def _(
+    BaseModel,
+    Field,
+):
     class Evidence(BaseModel):
         quote: str = Field(description="Copied word for word from one source page, 5 to 40 words.")
         url: str = Field(description="The URL of the source page the quote comes from.")
@@ -219,7 +253,11 @@ def _(BaseModel, Field):
 
 
 @app.cell
-def _(Agent, FitReport, WRITER_MODEL):
+def _(
+    Agent,
+    FitReport,
+    WRITER_MODEL,
+):
     WRITER_PROMPT = """You write a short report for the owner of a small business: the three tasks AI could
     take on first in their business. You work for a firm that acts as a fractional AI lead: it picks one task,
     automates it from the company's own records with a person checking each result, at a fixed price under
@@ -242,7 +280,9 @@ def _(Agent, FitReport, WRITER_MODEL):
 
 
 @app.cell
-def _(mo):
+def _(
+    mo,
+):
     mo.md(r"""
     ## Step 3. Write the reports
 
@@ -305,7 +345,9 @@ async def _(
 
 
 @app.cell
-def _(mo):
+def _(
+    mo,
+):
     mo.md(r"""
     ## Step 4. Check every quote against its page
 
@@ -358,7 +400,9 @@ def _(
 
 
 @app.cell
-def _(mo):
+def _(
+    mo,
+):
     mo.md(r"""
     ## Step 5. A second model checks the claims and runs the Ideas tests
 
@@ -450,7 +494,9 @@ async def _(
 
 
 @app.cell
-def _(mo):
+def _(
+    mo,
+):
     mo.md(r"""
     ## Step 6. Is it specific, or would the industry name alone give the same list?
 
@@ -563,7 +609,9 @@ async def _(
 
 
 @app.cell
-def _(mo):
+def _(
+    mo,
+):
     mo.md(r"""
     ## Step 7. The reports, and a review file for a person
 
@@ -577,7 +625,12 @@ def _(mo):
 
 
 @app.cell
-def _(OUT_DIR, companies, quote_rows, reports):
+def _(
+    OUT_DIR,
+    companies,
+    quote_rows,
+    reports,
+):
     def render_report(name: str, slug: str) -> str:
         report = reports[slug]
         found = {(r["quote"], r["url"]): r["found"] for r in quote_rows if r["company"] == slug}
@@ -646,6 +699,7 @@ def _(
         "auto_note",
         "agent_correct",
         "agent_specific",
+        "agent_not_already_done",
         "agent_note",
         "reviewer_correct",
         "reviewer_specific",
@@ -696,7 +750,9 @@ def _(
 
 
 @app.cell
-def _(mo):
+def _(
+    mo,
+):
     mo.md(r"""
     ## Results
 
@@ -774,6 +830,7 @@ def _(
     review_summary = {
         "agent: claims correct": share(*graded(_claim_rows, "agent_correct")),
         "agent: tasks specific": share(*graded(_task_rows, "agent_specific")),
+        "agent: tasks not already in their software": share(*graded(_task_rows, "agent_not_already_done")),
         "reviewer: claims correct": share(*graded(_claim_rows, "reviewer_correct")),
         "reviewer: tasks specific": share(*graded(_task_rows, "reviewer_specific")),
         "reviewer: would talk": share(*graded(_task_rows, "reviewer_would_talk")),
@@ -786,15 +843,32 @@ def _(
 
 
 @app.cell
-def _(mo):
+def _(
+    mo,
+):
     mo.md(r"""
     ## What didn't work, and what this doesn't show
 
+    - **Proposing what their software already sells.** The worst miss isn't a wrong fact. The bank-audit
+      firm's client portal is Suralink, which sells an agent that checks each client upload against the
+      request list, and that is the firm's task 1. The property manager runs on AppFolio, which reads and
+      codes vendor bills and auto-matches bank lines, and those are its tasks 1 and 2. The writer saw
+      both systems (after the link fix below) and only hedged with an assumption; the checker passed
+      "not already done" on all of them. Neither model knows what a vendor sells. The agent's review
+      column `agent_not_already_done` records it; a vendor-feature lookup is the next step.
+    - **Text extraction dropped the links that name their systems.** The first run read text only and
+      never saw Suralink or AppFolio at all. That run is kept in `runs-text-only/` and
+      `output-text-only/`; this run adds each page's outbound link hosts.
+    - **The job post does most of the work.** Most task quotes come from the job post, not the site
+      (see "task quotes from job post"). The report mostly turns the post's duties into tasks.
+    - **Facts the model fills in.** About one claim in ten states as fact something no page says (a
+      risk grade, regional managers, recorded walkthroughs). The checker catches these, but only a
+      person can say whether they matter.
     - **Blocked sites.** One company's main site sits behind a bot check that a plain fetch (and, in
-      our tests, a headless browser) can't pass. Its report rests on the showroom site and the job post
-      alone. The fetch table above keeps that page as a failure.
-    - **The checker is a model too.** "Supported" means a second model found the claim on a page; the
-      review file is where a person confirms it. The agent's first pass is not a founder's review.
+      our tests, a headless browser) can't pass. Its report rests on the showroom site and the job post.
+    - **The checker is a model too.** "Supported" means a second model found the claim on a page. The
+      agent's first pass in the review file agrees with it on every factual claim, but that is not a
+      founder's review.
     - **Three different industries make the generic test easy to pass.** Two companies in the same
       industry would be a harder test of whether the pages add anything.
     - **Whether an owner wants to talk** is not something a notebook can measure. `reviewer_would_talk`
