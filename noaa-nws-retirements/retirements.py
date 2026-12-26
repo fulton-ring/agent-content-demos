@@ -86,6 +86,7 @@ def _():
     print(f"window: {RUN_DATE} to {WINDOW_END}")
     return (
         OUT,
+        Path,
         RUN_DATE,
         WINDOW_END,
         concurrent.futures,
@@ -94,6 +95,7 @@ def _():
         hashlib,
         io,
         json,
+        os,
         pl,
         pypdf,
         random,
@@ -389,7 +391,8 @@ def _(mo):
         ## 4. Does the replacement serve the same data?
 
         One test per product that ends or pauses. Each returns **yes** (same data from the named replacement),
-        **partial** (some of it, or in a different form), or **no** (nothing public), with the evidence.
+        **partial** (some of it, or in a different form), **no** (nothing public), or **not yet** (the
+        replacement isn't live), with the evidence.
 
         ### 4a. Tropical Cyclone Surface Wind Field Graphic (ends about 1 Jan 2027)
 
@@ -437,7 +440,7 @@ def _(mo):
 
 
 @app.cell
-def _(concurrent, get, re):
+def _(Path, concurrent, get, os, re, time):
     _base = "https://www.weather.gov/erh/"
     _index = get(_base + "gis").text
     _pages = sorted(set(re.findall(r'href="(gis_[A-Za-z0-9_]+(?:/|\?id=\w+)?)"', _index)))
@@ -476,6 +479,24 @@ def _(concurrent, get, re):
         "maps_live": len(_live),
         "capture_mb": round(sum(m[2] for m in _live) / 1e6, 1),
     }
+    # Set CAPTURE_ERH_DIR to download every live map: the capture the site needs before it goes.
+    _dest = os.environ.get("CAPTURE_ERH_DIR")
+    if _dest:
+        Path(_dest).mkdir(parents=True, exist_ok=True)
+        _t0 = time.monotonic()
+
+        def _save(u: str) -> int:
+            body = get(u).content
+            (Path(_dest) / u.rsplit("/", 1)[1]).write_bytes(body)
+            return len(body)
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=16) as _pool:
+            _sizes = list(_pool.map(_save, [m[0] for m in _live]))
+        erh_capture |= {
+            "captured_files": len(_sizes),
+            "captured_mb": round(sum(_sizes) / 1e6, 1),
+            "capture_seconds": round(time.monotonic() - _t0),
+        }
     print(erh_capture)
     return erh_capture, erh_maps
 
@@ -509,10 +530,11 @@ def _(erh_maps, get, re, status):
         (r"snow", "ndfd:snow"),
         (r"ice", "ndfd:iceaccum"),
         (r"qpf", "ndfd:qpf"),
-        (r"waves", "ndfd:waveh"),
+        (r"waves|waveh", "ndfd:waveh"),
+        (r"dewpoint", "ndfd:td"),
+        (r"flightcat", "ndfd:cig+vis"),
         (r"cloudbase", "ndfd:cig"),
         (r"visibility", "ndfd:vis"),
-        (r"flightcategory", "ndfd:cig+vis"),
     ]
 
     def _source(url: str) -> str:
@@ -802,7 +824,7 @@ def _(get):
         {"id": "NCEI: HDGM Transition", "works": "no", "evidence": "replacement is a commercial vendor; no public copy of current models"},
         {
             "id": "PNS26-81",
-            "works": "yes" if _live else "no",
+            "works": "yes" if _live else "not yet",
             "evidence": f"nomads.hpc.noaa.gov HRRR directory: HTTP {_r.status_code}, ends at {_r.url}",
         },
         {"id": "SCN26-80", "works": "yes", "evidence": "same data; only clients without the newer ciphers lose access"},
@@ -853,14 +875,22 @@ def _(RUN_DATE, erh_maps, get, random, time):
     _stamp = RUN_DATE.strftime("%Y%m%d")
 
     def wayback(url: str) -> str:
-        time.sleep(1)  # the availability API rate-limits bursts
-        snap = get(f"https://archive.org/wayback/available?url={url}&timestamp={_stamp}").json()["archived_snapshots"]
-        return snap["closest"]["timestamp"][:8] if snap.get("closest") else ""
+        """Date of the snapshot closest to the run date, "" if none, "error" if the API kept timing out."""
+        bare = url.split("://", 1)[-1]  # with the scheme the API often times out
+        for _ in range(3):
+            time.sleep(1)  # the availability API rate-limits bursts
+            answer = get(f"https://archive.org/wayback/available?url={bare}&timestamp={_stamp}").json()
+            if "error" not in answer:
+                snap = answer["archived_snapshots"]
+                return snap["closest"]["timestamp"][:8] if snap.get("closest") else ""
+        return "error"
 
     wayback_latest = {k: wayback(u) for k, u in product_urls.items()}
     _rng = random.Random(373)
     _sample = _rng.sample([m[0] for m in erh_maps if m[1] == 200], 20)
-    erh_wayback = sum(bool(wayback(u)) for u in _sample)
+    _answers = [wayback(u) for u in _sample]
+    erh_wayback = sum(a not in ("", "error") for a in _answers)
+    print(f"erh/gis sample lookups that errored: {_answers.count('error')}")
     print(wayback_latest)
     print(f"erh/gis maps with any Internet Archive snapshot: {erh_wayback} of 20 sampled")
     return erh_wayback, product_urls, wayback_latest
@@ -966,7 +996,7 @@ def _(
         "retirements": _ret.height,
         "retirement_replacement_works": dict(_ret.group_by("works").len().iter_rows()),
         "all_rows_replacement_works": dict(table.group_by("works").len().iter_rows()),
-        "rows_with_wayback_snapshot": int((table["wayback"] != "").sum()),
+        "rows_with_wayback_snapshot": int(table["wayback"].is_in(["", "error"]).not_().sum()),
         "rows_in_drp": int((table["drp"] != "").sum()),
         "rows_in_hifld_next": int((table["hifld_next"] != "").sum()),
         "erh_gis": erh_capture | {"wayback_sample_hits_of_20": erh_wayback},
