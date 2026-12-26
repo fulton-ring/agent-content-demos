@@ -101,7 +101,7 @@ def _(report, scored):
             _cells = tally([r for r in _rows if r["kind"] == _kind])
             _lines.append(f"| {_p} | {_label} | " + " | ".join(_cells) + " |")
     _planted = [r for r in scored[HEADLINE] if r["planted"]]
-    _lines += ["", f"Planted supplier billing errors flagged by the headline pipeline: "]
+    _lines += ["", "Planted supplier billing errors flagged by the headline pipeline: "]
     _lines[-1] += f"{sum(r['flagged'] for r in _planted)} of {len(_planted)}. They're read right, so they're not in the"
     _lines[-1] += " counts above as wrong values, and not counted as false flags either."
     report.extend(_lines)
@@ -234,7 +234,8 @@ def _():
 def _(answer_key, records):
     PAGE = """<!doctype html><meta charset="utf-8"><title>{title}</title><style>
     body{{font:14px system-ui,sans-serif;margin:0;display:flex;gap:16px;padding:16px;background:#f6f6f4}}
-    .page{{position:relative;width:640px;flex:none;align-self:flex-start;box-shadow:0 1px 4px #0003}} .page img{{width:100%;display:block}}
+    .page{{position:relative;width:640px;flex:none;align-self:flex-start;box-shadow:0 1px 4px #0003}}
+    .page img{{width:100%;display:block}}
     .box{{position:absolute;border:2px solid #2563eb55}} .box.flag{{border-color:#d97706;background:#f59e0b22}}
     .box.on{{border-color:#2563eb;background:#2563eb33}} table{{border-collapse:collapse;width:100%;background:#fff}}
     td,th{{padding:4px 8px;border-bottom:1px solid #e5e5e5;text-align:left;vertical-align:top}}
@@ -249,7 +250,10 @@ def _(answer_key, records):
 
     def review_page(doc: str, rec: dict) -> str:
         boxes, rows = [], []
-        for i, (name, v) in enumerate(rec["values"].items()):
+        only_checker = {
+            n: {"value": "(not read)", "printed": "", "box": []} for n in rec["flags"] if n not in rec["values"]
+        }
+        for i, (name, v) in enumerate((rec["values"] | only_checker).items()):
             flag = " flag" if name in rec["flags"] else ""
             if len(v["box"]) == 4:
                 x0, y0, x1, y1 = (max(0.0, min(1000.0, c)) / 10 for c in v["box"])
@@ -306,8 +310,27 @@ def _():
     mo.md(r"""
     ## What didn't work
 
-    See the README's *What didn't work* for the run-by-run notes; the wrong-values table above is the evidence for
-    this run.
+    From three runs on 2026-12-26: two while building, and the clean run reported in the README.
+
+    - **Boxes in the wrong order.** The first run asked for `[x0, y0, x1, y1]`. Gemini answered in that order on some
+      pages and in its own `[ymin, xmin, ymax, xmax]` on others, so only 100 of 497 links landed. Asking for its own
+      `box_2d` form fixed it: 497 of 498 links landed in the second run and 498 of 498 in the clean run.
+    - **A literal `\n`.** In the first run Gemini wrote the break in every wrapped description on supplier C as a
+      literal backslash-n: 16 descriptions that would have gone into the import file wrong. `flatten` now turns
+      breaks into spaces.
+    - **Gemini's own misses, all caught by the check.** First run: it read the 5.5% tax *rate* as the tax amount on
+      an office scan, and took the Blackstone K-1's name together with its address. Second run: it read
+      "VAT 0% (export)" as a tax of 0, and took the 2021 Enviva K-1's name with its address. Clean run: none. Without
+      the second model, each of these would have been accepted, since no rule covers them.
+    - **Qwen is a noisy checker.** Most false flags come from Qwen. On a US supplier's invoice it sometimes reads
+      dates day first, it writes K-1 code letters into the box number (`14I`), and on the 2018 Enviva K-1 it filed
+      box 16's rows under box 15. Each one costs a reviewer a look, and none of them let a wrong value through.
+      In the first run it also read the subtotal, total and amount-due rows as invoice lines on three invoices.
+    - **The day-first trap didn't trap Gemini.** Every date on supplier B came out right in every run, because Gemini
+      went by the London address. With a US address and day-first dates, no rule here would catch it unless the two
+      models disagreed.
+    - **K-1 statement amounts aren't read.** A box that says `STMT` goes to a person. Reading the attached statement
+      is what the K-1 spike does, and it isn't repeated here.
     """)
     return
 
