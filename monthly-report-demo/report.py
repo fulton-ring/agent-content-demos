@@ -89,7 +89,7 @@ def model_input(period: str, metrics: list[Metric], flags: list[str]) -> str:
 
 
 def draft_summaries(period: str, metrics: list[Metric], flags: list[str], saved: Path, runs: int = 3) -> list[dict]:
-    """Ask the model `runs` times for the summary. Without OPENROUTER_API_KEY, reuse the drafts saved by the last run."""
+    """Ask the model `runs` times for the summary. Without OPENROUTER_API_KEY, reuse the last run's saved drafts."""
     prompt = model_input(period, metrics, flags)
     if not os.environ.get("OPENROUTER_API_KEY"):
         assert saved.exists(), f"No OPENROUTER_API_KEY and no saved drafts at {saved}"
@@ -120,17 +120,30 @@ def _as_float(token: str) -> float:
     return float(token.replace("$", "").replace(",", "").replace("%", "").replace("+", ""))
 
 
-def unsupported_numbers(summary: dict, metrics: list[Metric], flags: list[str], period: str) -> list[str]:
-    """Numbers in the drafted text that are not a metric value, change, benchmark or a number in the flags."""
+def _allowed(metrics: list[Metric], texts: list[str]) -> set[float]:
     allowed: set[float] = set()
     for m in metrics:
         for v in (m.this_month, m.last_month, m.change(), m.pct_change(), m.benchmark):
             if v is not None:
                 allowed |= {round(v, 2), round(abs(v), 2), round(v, 1), round(abs(v), 1), round(v), round(abs(v))}
-    for text in [*flags, period, *[m.label + ' ' + m.definition for m in metrics]]:
+    for text in [*texts, *[m.label + " " + m.definition for m in metrics]]:
         allowed |= {_as_float(t) for t in NUMBER.findall(text)}
-    texts = [summary["headline"], *[p["text"] for p in summary["points"]], *summary["flag_notes"]]
-    return [t for text in texts for t in NUMBER.findall(text) if round(_as_float(t), 2) not in allowed]
+    return allowed
+
+
+def unsupported_numbers(summary: dict, metrics: list[Metric], flags: list[str], period: str) -> list[str]:
+    """Numbers in the drafted text that the input doesn't support.
+
+    A point's numbers must belong to the metrics it cites (its `metric_ids`), so a right number attached to the
+    wrong metric fails. The headline and flag notes may use any metric or flag number.
+    """
+    anywhere = _allowed(metrics, [*flags, period])
+    bad = [t for text in [summary["headline"], *summary["flag_notes"]] for t in NUMBER.findall(text)
+           if round(_as_float(t), 2) not in anywhere]  # fmt: skip
+    for p in summary["points"]:
+        cited = _allowed([m for m in metrics if m.id in p["metric_ids"]], [*flags, period])
+        bad += [t for t in NUMBER.findall(p["text"]) if round(_as_float(t), 2) not in cited]
+    return bad
 
 
 def unknown_metric_ids(summary: dict, metrics: list[Metric]) -> list[str]:

@@ -46,6 +46,7 @@ def _():
     OUT.mkdir(parents=True, exist_ok=True)
     DOT = int(os.environ.get("CARRIER_DOT", "192068"))
     MONTH = pd.Period(os.environ.get("REPORT_MONTH", "2026-11"), freq="M")
+    assert isinstance(MONTH, pd.Period), "REPORT_MONTH must be YYYY-MM"
     PRIOR = MONTH - 1
     START = MONTH - 12
     t_start = time.time()
@@ -79,12 +80,14 @@ def _(mo):
     Four FMCSA datasets, queried through the Socrata API (SoQL) at run time. Nothing is committed. The API often
     answers 429 or 503 without an app token, so every call retries up to six times with a growing wait.
 
-    | Dataset | What we take |
-    |---|---|
-    | [Vehicle Inspection File](https://data.transportation.gov/d/fx4q-ay7w) | every inspection of the carrier, 13 months; and the national totals for the two months |
-    | [Vehicle Inspections and Violations](https://data.transportation.gov/d/876r-jsdb) | the violations cited in this month's and last month's inspections |
-    | [SMS Input - Inspection](https://data.transportation.gov/d/rbkj-cgst) | the inspections FMCSA used in this month's Safety Measurement System run (the public BASIC scores) |
-    | [SMS Input - Motor Carrier Census](https://data.transportation.gov/d/kjg3-diqy) | fleet size (power units, drivers); no contact fields are requested |
+    - [Vehicle Inspection File](https://data.transportation.gov/d/fx4q-ay7w): the carrier's inspections for 13
+      months, and national totals for the two months
+    - [Vehicle Inspections and Violations](https://data.transportation.gov/d/876r-jsdb): violations cited in this
+      and last month's inspections
+    - [SMS Input - Inspection](https://data.transportation.gov/d/rbkj-cgst): the inspections in this month's Safety
+      Measurement System run, which feeds the public BASIC scores
+    - [SMS Input - Motor Carrier Census](https://data.transportation.gov/d/kjg3-diqy): fleet size only; no contact
+      fields are requested
     """)
     return
 
@@ -186,48 +189,53 @@ def _(mo):
 
 
 @app.cell
-def _(MONTH, Metric, PRIOR, insp, nat, viol):
+def _(MONTH, Metric, PRIOR, insp, nat, pd, viol):
     VEH_LEVELS, DRV_LEVELS = [1, 2, 5, 6], [1, 2, 3, 6]
-    GROUPS = {"391": "Driver qualification", "392": "Driving", "393": "Parts and accessories",
-              "395": "Hours of service", "396": "Inspection and maintenance"}  # fmt: skip
+    GROUPS = {
+        "391": "Driver qualification",
+        "392": "Driving",
+        "393": "Parts and accessories",
+        "395": "Hours of service",
+        "396": "Inspection and maintenance",
+    }
 
-    def rate(df, levels: list[int], col: str) -> float:
+    def rate(df: pd.DataFrame, levels: list[int], col: str) -> float:
         d = df[df.insp_level_id.isin(levels)]
         return round(100 * (d[col] > 0).sum() / len(d), 1)
 
-    def national_rate(n, levels: list[int], col: str) -> float:
+    def national_rate(n: pd.DataFrame, levels: list[int], col: str) -> float:
         d = n[n.insp_level_id.isin(levels)]
         return round(100 * d[col].sum() / d.n.sum(), 1)
 
     cur, pri = insp[insp.month == MONTH], insp[insp.month == PRIOR]
     vcur, vpri = viol[viol.month == MONTH], viol[viol.month == PRIOR]
-    _group_counts = {
-        p: (len(vcur[vcur.part_no == p]), len(vpri[vpri.part_no == p])) for p in GROUPS
-    }
-    metrics = [
-        Metric(id="inspections", label="Roadside inspections", definition="Inspections of the carrier in the month",
-               this_month=len(cur), last_month=len(pri)),
-        Metric(id="clean_rate", label="Clean inspections", unit="%",
-               definition="Share of inspections with no violation cited", this_month=round(100 * (cur.viol_total == 0).mean(), 1),
-               last_month=round(100 * (pri.viol_total == 0).mean(), 1)),
-        Metric(id="vehicle_oos_rate", label="Vehicle out-of-service rate", unit="%",
-               definition="Level 1, 2, 5 or 6 inspections that put a vehicle out of service, over all such inspections",
-               this_month=rate(cur, VEH_LEVELS, "vehicle_oos_total"), last_month=rate(pri, VEH_LEVELS, "vehicle_oos_total"),
-               benchmark=national_rate(nat[MONTH], VEH_LEVELS, "veh_oos"), benchmark_label="national, same month"),
-        Metric(id="driver_oos_rate", label="Driver out-of-service rate", unit="%",
-               definition="Level 1, 2, 3 or 6 inspections that put the driver out of service, over all such inspections",
-               this_month=rate(cur, DRV_LEVELS, "driver_oos_total"), last_month=rate(pri, DRV_LEVELS, "driver_oos_total"),
-               benchmark=national_rate(nat[MONTH], DRV_LEVELS, "drv_oos"), benchmark_label="national, same month"),
-        Metric(id="violations", label="Violations cited", definition="Violation lines in the violations file",
-               this_month=len(vcur), last_month=len(vpri)),
-        Metric(id="oos_violations", label="Out-of-service violations",
-               definition="Violation lines marked out of service", this_month=int((vcur.out_of_service_indicator == "Y").sum()),
-               last_month=int((vpri.out_of_service_indicator == "Y").sum())),
+    _veh, _drv = "Level 1, 2, 5 or 6 inspections", "Level 1, 2, 3 or 6 inspections"
+    _rows = [  # id, label, unit, definition, this month, last month, national rate
+        ("inspections", "Roadside inspections", "", "Inspections of the carrier in the month",
+         len(cur), len(pri), None),
+        ("clean_rate", "Clean inspections", "%", "Share of inspections with no violation cited",
+         round(100 * (cur.viol_total == 0).mean(), 1), round(100 * (pri.viol_total == 0).mean(), 1), None),
+        ("vehicle_oos_rate", "Vehicle out-of-service rate", "%",
+         f"{_veh} that put a vehicle out of service, over all such inspections",
+         rate(cur, VEH_LEVELS, "vehicle_oos_total"), rate(pri, VEH_LEVELS, "vehicle_oos_total"),
+         national_rate(nat[MONTH], VEH_LEVELS, "veh_oos")),
+        ("driver_oos_rate", "Driver out-of-service rate", "%",
+         f"{_drv} that put the driver out of service, over all such inspections",
+         rate(cur, DRV_LEVELS, "driver_oos_total"), rate(pri, DRV_LEVELS, "driver_oos_total"),
+         national_rate(nat[MONTH], DRV_LEVELS, "drv_oos")),
+        ("violations", "Violations cited", "", "Violation lines in the violations file", len(vcur), len(vpri), None),
+        ("oos_violations", "Out-of-service violations", "", "Violation lines marked out of service",
+         int((vcur.out_of_service_indicator == "Y").sum()), int((vpri.out_of_service_indicator == "Y").sum()), None),
         *[
-            Metric(id=f"part_{p}", label=f"{name} violations (part {p})", definition=f"Violations of 49 CFR part {p}",
-                   this_month=_group_counts[p][0], last_month=_group_counts[p][1])
+            (f"part_{p}", f"{name} violations (part {p})", "", f"Violations of 49 CFR part {p}",
+             int((vcur.part_no == p).sum()), int((vpri.part_no == p).sum()), None)
             for p, name in GROUPS.items()
         ],
+    ]  # fmt: skip
+    metrics = [
+        Metric(id=i, label=lb, unit=u, definition=d, this_month=t, last_month=la, benchmark=b,
+               benchmark_label="national, same month" if b is not None else "")
+        for i, lb, u, d, t, la, b in _rows
     ]  # fmt: skip
     top_violations = vcur.viol_desc.value_counts().head(5)
     top_states = cur.report_state.value_counts().head(5)
@@ -348,7 +356,9 @@ def _(MONTH, OUT, draft_summaries, flags, metrics, unknown_metric_ids, unsupport
 
 
 @app.cell
-def _(DOT, MONTH, OUT, census, chart_img, drafts, flags, insp, metrics, nat, plt, render_page, top_states, top_violations):
+def _(
+    DOT, MONTH, OUT, census, chart_img, drafts, flags, insp, metrics, nat, plt, render_page, top_states, top_violations
+):
     _monthly = insp.groupby("month").agg(
         inspections=("inspection_id", "size"),
     )
@@ -377,7 +387,8 @@ def _(DOT, MONTH, OUT, census, chart_img, drafts, flags, insp, metrics, nat, plt
         title=f"Monthly roadside inspection report: USDOT {DOT}, {MONTH:%B %Y}",
         subtitle=(
             f"Drafted from public FMCSA data. Fleet on file: {census['nbr_power_unit']} power units, "
-            f"{census['driver_total']} drivers. National rates: {int(nat[MONTH].n.sum()):,} inspections in the same month."
+            f"{census['driver_total']} drivers. National rates: {int(nat[MONTH].n.sum()):,} inspections "
+            "in the same month."
         ),
         summary=drafts[0]["summary"],
         metrics=metrics,
