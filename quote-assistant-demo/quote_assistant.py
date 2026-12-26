@@ -51,8 +51,13 @@ def _():
     about 800 products across hinges, closers, exit devices, deadbolts, levers, stops and push/pull plates.
     It is downloaded when the notebook runs, not committed. Six synthetic RFQ emails (24 lines) written in
     the styles RFQs arrive in: a GC estimator's bullet list, a restaurant owner's one-liner, a spec section.
-    Five of the 24 lines are traps: two items the catalog doesn't carry, two invented part numbers, one spec
-    that no product meets. The answer key (`answer_key.csv`) was made by hand from the catalog.
+    Four of the 24 lines are traps: an item the catalog doesn't carry, two invented part numbers, and a spec
+    that no product meets. The answer key (`answer_key.csv`) was made by hand from the catalog. It accepts
+    any product that meets every stated spec, so a line can have more than one right answer.
+
+    The key had a fifth trap, a 10" x 34" stainless kick plate we believed the catalog didn't carry. The
+    model matched it to a real product, `DEL-KP1034U32D`, on the first run: the key was wrong, not the model,
+    and that line is now scored as a match.
     """)
     return
 
@@ -106,10 +111,9 @@ def _():
                 for product in products:
                     spec = html.unescape(re.sub(r"<[^>]+>", " ", product["body_html"] or ""))
                     for variant in product["variants"]:
-                        sku = (variant["sku"] or "").strip()
-                        if not sku:
-                            continue
                         variant_name = "" if variant["title"] == "Default Title" else variant["title"]
+                        # Some stores publish no SKUs; the product handle and option name then identify the item.
+                        sku = (variant["sku"] or "").strip() or f"{product['handle']}:{variant_name}"
                         catalog[sku] = {
                             "sku": sku,
                             "title": f"{product['title']} {variant_name}".strip(),
@@ -264,7 +268,7 @@ def _(LineMatch, RfqLine, extractor, matchers, search):
                 f"{n}. {c['sku']} | {c['title']} | {c['brand']} | {c['spec']}" for n, c in enumerate(candidates, 1)
             )
             prompt = (
-                f"Customer line: {line.quantity} x {line.customer_text}\n"
+                f"Customer line (quantity {line.quantity}): {line.customer_text}\n"
                 f"Part number given: {line.part_number or 'none'}\nStated specs: {'; '.join(line.specs) or 'none'}\n\n"
                 f"Candidates:\n{listing}"
             )
@@ -560,6 +564,27 @@ def _(baseline, rfq_texts, runs, scored, summary, total_cost):
         )
     )
     mo.Html(page)
+    return
+
+
+@app.cell(hide_code=True)
+def _():
+    mo.md(r"""
+    ## What didn't work, and what this doesn't show
+
+    - **The strict policy sends too much to a person.** Flagging every tie left about a third of matchable
+      lines for review, though each had a right answer. The pick policy, which names alternatives instead,
+      fixed most of that without adding wrong matches in our runs.
+    - **The model doesn't know trade shorthand.** It flags "4 x 16 push plate, stainless (630)" because the
+      listing says "brushed stainless" and never "630", though 630 *is* satin (brushed) stainless. A real build
+      needs a finish-code table (US26D = 626, US32D = 630) applied before matching, not left to the model.
+    - **Retrieval was never the bottleneck here:** every accepted product was in the 12 candidates. A larger or
+      messier catalog would test that harder.
+    - **No prices, stock or lead times.** Every price is a placeholder. RFQ-01 says "lead time on the closers
+      matters most", and the assistant can only say it doesn't know. That needs the ERP.
+    - **Small, synthetic test set.** 24 lines written by us, not real RFQs; no PDFs, scans, drawings or
+      attachments, which is how many RFQs arrive.
+    """)
     return
 
 
