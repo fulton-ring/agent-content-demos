@@ -312,7 +312,8 @@ def _(mo):
     The first fact-check needs no model: each quote must appear in the page it cites. We normalize
     whitespace and curly quotes, then use `rapidfuzz`'s best partial match and count 95 or more out of
     100 as found (that allows a dropped comma, not a reworded sentence). A quote that cites a URL we
-    never gave the model counts as not found.
+    never gave the model counts as not found. We also note whether each quote comes from the job post
+    or the rest of the site, to see how much the site adds beyond the post.
     """)
 
 
@@ -347,6 +348,7 @@ def _(
                     "where": _where,
                     "quote": _evidence.quote,
                     "url": _evidence.url,
+                    "from": "job post" if _evidence.url in _company.job_posts else "site",
                     "match": round(_score),
                     "found": _score >= 95,
                 }
@@ -405,6 +407,7 @@ def _(
        about the company today. Mark each: supported (a source page states it), assumption (the report itself
        lists it under assumptions), or unsupported (stated as fact, but no source page states it).
     2. For each task, answer the six tests. Be strict: a test passes only if the sources let you say so.
+    Never write a person's name: say "the founder" or "a staff member" instead.
     """
     checker = Agent(f"openrouter:{CHECKER_MODEL}", output_type=CheckResult, instructions=CHECKER_PROMPT)
     return CheckResult, checker
@@ -731,6 +734,7 @@ def _(
         _slug = _company.slug
         _pages = pages_by_company[_slug]
         _quotes = [r for r in quote_rows if r["company"] == _slug]
+        _task_quotes = [r for r in _quotes if r["where"] != "summary"]
         _claims = checks[_slug].claims
         _tests = checks[_slug].tests
         _test_fields = [
@@ -747,6 +751,9 @@ def _(
                 "company": _slug,
                 "pages read": share(sum(bool(p.text) and not p.note for p in _pages), len(_pages)),
                 "quotes found": share(sum(r["found"] for r in _quotes), len(_quotes)),
+                "task quotes from job post": share(
+                    sum(r["from"] == "job post" for r in _task_quotes), len(_task_quotes)
+                ),
                 "claims supported": share(sum(c.verdict == "supported" for c in _claims), len(_claims)),
                 "claims assumption": sum(c.verdict == "assumption" for c in _claims),
                 "claims unsupported": sum(c.verdict == "unsupported" for c in _claims),
