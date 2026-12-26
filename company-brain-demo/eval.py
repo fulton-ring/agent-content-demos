@@ -348,7 +348,7 @@ def _(mo):
     Build cost is the two model calls in `build.py` (sample documents and the drafted questions), from
     `companies/build_log.json`. Eval cost is answering and grading the 24 questions in both settings, from this run.
     Neither counts the person-time: writing `site.md` (in a real build, crawling the site, which the support demo
-    pipeline already does) and checking the answer key by hand, which took about 20 minutes per company here.
+    pipeline already does) and checking the answer key by hand, estimated at 20 minutes per company for a person.
     """)
     return
 
