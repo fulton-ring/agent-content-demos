@@ -275,7 +275,12 @@ def _(
       for model usage and hosting. Put the volume the running cost assumes in assumptions.
     - Questions for the call: what you'd need to know to pick which task goes first.
     """
-    writer = Agent(f"openrouter:{WRITER_MODEL}", output_type=FitReport, instructions=WRITER_PROMPT)
+    writer = Agent(
+        f"openrouter:{WRITER_MODEL}",
+        output_type=FitReport,
+        instructions=WRITER_PROMPT,
+        defer_model_check=True,
+    )
     return (writer,)
 
 
@@ -453,7 +458,12 @@ def _(
     2. For each task, answer the six tests. Be strict: a test passes only if the sources let you say so.
     Never write a person's name: say "the founder" or "a staff member" instead.
     """
-    checker = Agent(f"openrouter:{CHECKER_MODEL}", output_type=CheckResult, instructions=CHECKER_PROMPT)
+    checker = Agent(
+        f"openrouter:{CHECKER_MODEL}",
+        output_type=CheckResult,
+        instructions=CHECKER_PROMPT,
+        defer_model_check=True,
+    )
     return CheckResult, checker
 
 
@@ -535,12 +545,14 @@ def _(
     baseline_writer = Agent(
         f"openrouter:{WRITER_MODEL}",
         output_type=BaselineTasks,
+        defer_model_check=True,
         instructions="List the three tasks AI could take on first at a small business of this kind. "
         "One automation each, done with a person checking results. Plain words.",
     )
     overlap_judge = Agent(
         f"openrouter:{CHECKER_MODEL}",
         output_type=OverlapResult,
+        defer_model_check=True,
         instructions="Compare each numbered site-based task with the generic list. For each one say whether "
         "the generic list already has it ('same task'), has the same idea but the site-based one adds "
         "details only this company's pages could give ('same task with their details'), or doesn't have "
