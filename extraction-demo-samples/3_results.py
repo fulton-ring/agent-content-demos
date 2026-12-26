@@ -310,17 +310,18 @@ def _():
     mo.md(r"""
     ## What didn't work
 
-    From three runs on 2026-12-26: two while building, and the clean run reported in the README.
+    From four runs on 2026-12-26: two while building, and two clean runs from a fresh clone (the README reports the
+    last).
 
     - **Boxes in the wrong order.** The first run asked for `[x0, y0, x1, y1]`. Gemini answered in that order on some
       pages and in its own `[ymin, xmin, ymax, xmax]` on others, so only 100 of 497 links landed. Asking for its own
-      `box_2d` form fixed it: 497 of 498 links landed in the second run and 498 of 498 in the clean run.
+      `box_2d` form fixed it: 497 of 498 links landed in the second run and 498 of 498 in both clean runs.
     - **A literal `\n`.** In the first run Gemini wrote the break in every wrapped description on supplier C as a
       literal backslash-n: 16 descriptions that would have gone into the import file wrong. `flatten` now turns
       breaks into spaces.
     - **Gemini's own misses, all caught by the check.** First run: it read the 5.5% tax *rate* as the tax amount on
       an office scan, and took the Blackstone K-1's name together with its address. Second run: it read
-      "VAT 0% (export)" as a tax of 0, and took the 2021 Enviva K-1's name with its address. Clean run: none. Without
+      "VAT 0% (export)" as a tax of 0, and took the 2021 Enviva K-1's name with its address. Clean runs: none. Without
       the second model, each of these would have been accepted, since no rule covers them.
     - **Qwen is a noisy checker.** Most false flags come from Qwen. On a US supplier's invoice it sometimes reads
       dates day first, it writes K-1 code letters into the box number (`14I`), and on the 2018 Enviva K-1 it filed

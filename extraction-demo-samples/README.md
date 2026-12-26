@@ -31,26 +31,26 @@ It writes `output/results.md` (every table below), `output/import/*.csv` (the im
 
 ## Results
 
-From the clean run of `./run.sh --screenshots` on a fresh clone on 2026-12-26. It took 2 minutes, and the model spend was $0.29.
+From `./run.sh --screenshots` on a fresh clone of this branch on 2026-12-26. It took 2 minutes, and the model spend was $0.28. An earlier clean run that day gave the same headline numbers.
 
 **The pipeline.** Gemini 3.8 Flash reads each page. Qwen 3.8 27B reads it again as the check: the pair that let nothing wrong through in eleven runs of our K-1 spike. A value is flagged when the two disagree or only one reports it, when an invoice doesn't add up, or when a K-1 box points to an attached statement. "Wrong but accepted" is the number that matters, because nobody looks at those values. The same saved answers are also scored with the roles swapped and with each model alone, which shows what the check is worth.
 
 | Pipeline | Documents | Values right | Wrong values flagged | Wrong but accepted | False flags |
 |---|---|---|---|---|---|
-| **Gemini reads, Qwen checks** | 18 invoices | **446 of 446** | 0 of 0 | **0** | 3 |
-| **Gemini reads, Qwen checks** | 9 K-1s | **129 of 129** | 0 of 0 | **0** | 12 |
-| Qwen reads, Gemini checks | 18 invoices | 443 of 446 | 3 of 3 | 0 | 0 |
-| Qwen reads, Gemini checks | 9 K-1s | 122 of 135 | 13 of 13 | 0 | 5 |
+| **Gemini reads, Qwen checks** | 18 invoices | **446 of 446** | 0 of 0 | **0** | 5 |
+| **Gemini reads, Qwen checks** | 9 K-1s | **129 of 129** | 0 of 0 | **0** | 9 |
+| Qwen reads, Gemini checks | 18 invoices | 441 of 446 | 5 of 5 | 0 | 0 |
+| Qwen reads, Gemini checks | 9 K-1s | 125 of 132 | 7 of 7 | 0 | 5 |
 | Gemini alone, rules only | 18 invoices | 446 of 446 | 0 of 0 | 0 | 0 |
 | Gemini alone, rules only | 9 K-1s | 129 of 129 | 0 of 0 | 0 | 6 |
-| Qwen alone, rules only | 18 invoices | 443 of 446 | 0 of 3 | 3 | 0 |
-| Qwen alone, rules only | 9 K-1s | 122 of 135 | 0 of 13 | 13 | 5 |
+| Qwen alone, rules only | 18 invoices | 441 of 446 | 0 of 5 | 5 | 0 |
+| Qwen alone, rules only | 9 K-1s | 125 of 132 | 0 of 7 | 7 | 5 |
 
 - **Planted billing error:** flagged on all 3 invoices that carry it ("quantity × unit price isn't the amount"). It is the one flagged value in the screenshot above.
-- **Flagged-value catch rate:** the second-model check flagged every wrong value in every direction and run: 16 of 16 for Qwen as reader in this run. Across the two runs made while building, Gemini made 4 mistakes and all 4 were flagged (see *What didn't work* in `3_results.py`). Without the check, rules alone caught none of them.
-- **Review load:** 24 flags on 575 values. Of those, 3 are the planted error and 6 are K-1 boxes that point to a statement, which go to a person by design. The other 15 are Qwen misreading or mislabeling something Gemini got right.
+- **Flagged-value catch rate:** the second-model check flagged every wrong value in every direction and run: 12 of 12 for Qwen as reader in this run, and 16 of 16 in the earlier clean run. Across the two runs made while building, Gemini made 4 mistakes and all 4 were flagged (see *What didn't work* in `3_results.py`). Without the check, rules alone caught none of them.
+- **Review load:** 20 flags on 575 values. Of those, 3 are the planted error and 6 are K-1 boxes that point to a statement, which go to a person by design. The other 11 are Qwen misreading or mislabeling something Gemini got right: dates read day first on a US supplier's invoice, and K-1 code letters written into the box number.
 - **Page links:** 498 of 498 landed on the value (446 invoice values and 52 made-up K-1 values; the real K-1s have no boxes in their key). A link lands if the centre of Gemini's box is inside the key's box, widened by 1.5% of the page to allow for scan rotation.
-- **Cost and time:** $0.0113 per invoice and $0.0092 per K-1 for both models together. The models run in parallel, so a page takes about 8 to 13 seconds.
+- **Cost and time:** $0.0111 per invoice and $0.0093 per K-1 for both models together. The models run in parallel, so a page takes about 8 to 10 seconds.
 
 `sample_output/results.md` has the breakdown by layout and scan quality and the list of every wrong value. `sample_output/ap_bill_import.csv` and `k1_import.csv` are the import files from this run.
 
@@ -63,7 +63,7 @@ From the clean run of `./run.sh --screenshots` on a fresh clone on 2026-12-26. I
 ## What it doesn't show
 
 - **Accuracy on a prospect's own documents.** We drew these samples, so their layouts are cleaner and more regular than real supplier mail. The numbers say the pipeline works, not what its error rate would be on a client's files.
-- **Run-to-run variation.** Gemini was perfect in this run and made two mistakes in each of the two earlier runs. Three runs don't pin down an error rate.
+- **Run-to-run variation.** Gemini was perfect in both clean runs and made two mistakes in each of the two runs made while building. Four runs don't pin down an error rate, and Qwen's answers change from run to run.
 - **Strict scoring of names.** A K-1 issuer name read together with its address counts as wrong, since it would go into the import file that way.
 - **Coding, matching and posting.** No GL coding, PO matching or system connector. Statement amounts on K-1s aren't read (see the K-1 spike).
 - **The day-first trap needs a disagreement to be caught.** Gemini got every UK date right by going on the address. No rule here checks date order.
