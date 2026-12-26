@@ -179,8 +179,8 @@ def _(mo):
     way:
 
     - A **vehicle out-of-service (OOS) rate** counts only inspection levels that look at the vehicle (levels 1, 2, 5
-      and 6), and a **driver OOS rate** only levels that look at the driver (1, 2, 3 and 6). This is how FMCSA
-      computes the national averages shown on a carrier's SAFER snapshot.
+      and 6), and a **driver OOS rate** only levels that look at the driver (1, 2, 3 and 6), as in FMCSA's
+      [OOS rates report](https://ai.fmcsa.dot.gov/downloadfile.axd/Enforcement_Programs_Roadside_Inspection_OOS_Rates.pdf).
     - The **national rate** is every inspection in the same month in the same file, counted by the API.
     - **Violation groups** use the regulation part: 391 driver qualification, 392 driving rules, 393 parts and
       accessories, 395 hours of service, 396 inspection and maintenance.
