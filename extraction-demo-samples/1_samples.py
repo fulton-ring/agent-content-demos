@@ -58,6 +58,10 @@ def _():
     - **C, a parts manufacturer.** A dense table whose descriptions wrap onto a second line, a sales order number next
       to the PO, quantities with units (`12 EA`), and a remittance stub that repeats the invoice number and amount.
 
+    **One planted supplier error.** On supplier A's invoices from the second seed, line 2 is billed 10.00 more than
+    its quantity × unit price, and the totals carry it through. Reading the page right isn't enough here: the demo's
+    one flagged value is this line, the kind of mistake an AP clerk is there to catch.
+
     Every name, number and address is invented, and every page is stamped **SYNTHETIC SAMPLE** in the margin. As the
     invoice is drawn, each value's box on the page is written to the answer key, in 0-1000 page coordinates, so we
     can check where a model says it found the value as well as what it read.
@@ -124,7 +128,7 @@ def _(BUYER, ITEMS, VENDORS, put):
     def money(x: float) -> str:
         return f"{x:,.2f}"
 
-    def invoice_numbers(rng: random.Random, layout: str) -> dict:
+    def invoice_numbers(rng: random.Random, layout: str, overbilled: bool) -> dict:
         """The invented facts on one invoice: numbers, dates, lines and totals."""
         issued = date(2026, rng.randint(1, 11), rng.randint(1, 12))  # day <= 12, so B's day-first date is ambiguous
         n_lines = rng.randint(3, 5)
@@ -133,6 +137,8 @@ def _(BUYER, ITEMS, VENDORS, put):
             qty = rng.randint(1, 40)
             price = round(rng.uniform(low, high), 2)
             lines.append({"description": desc, "quantity": qty, "unit_price": price, "amount": round(qty * price, 2)})
+        if overbilled:  # the supplier's own mistake: line 2 is billed 10.00 more than quantity x unit price
+            lines[1]["amount"] = round(lines[1]["amount"] + 10, 2)
         subtotal = round(sum(line["amount"] for line in lines), 2)
         tax = round(subtotal * 0.055, 2) if layout == "A" else 0.0
         freight = round(rng.uniform(12, 90), 2) if layout != "B" else 0.0
@@ -170,9 +176,9 @@ def _(BUYER, ITEMS, VENDORS, put):
 
 @app.cell
 def _(draw_parties, invoice_numbers, money, put, stamp):
-    def draw_invoice(rng: random.Random, layout: str) -> tuple[bytes, dict]:
+    def draw_invoice(rng: random.Random, layout: str, overbilled: bool = False) -> tuple[bytes, dict]:
         """Draw one invoice in a supplier's layout. Returns the PDF and its answer key (value and box per field)."""
-        f = invoice_numbers(rng, layout)
+        f = invoice_numbers(rng, layout, overbilled)
         key: dict = {}
         out = Path(OUT / "tmp.pdf")
         c = canvas.Canvas(str(out), pagesize=letter)
@@ -347,10 +353,12 @@ def _(REAL_KEY, draw_invoice, k1, k1_field_boxes):
         _rng = random.Random(_seed)
         for _layout in "ABC":
             for _level in (0, 1, 2):
-                _pdf, _fields = draw_invoice(_rng, _layout)
+                _overbilled = (_seed, _layout) == (371, "A")
+                _pdf, _fields = draw_invoice(_rng, _layout, _overbilled)
                 _name = f"invoice-{_layout}-{_seed}-scan{_level}"
                 k1["degrade"](page_image(_pdf), _rng, _level).convert("RGB").save(PAGES / f"{_name}.png")
                 answer_key[_name] = {"kind": "invoice", "layout": _layout, "scan_level": _level, "fields": _fields}
+                answer_key[_name]["planted"] = ["line 2 amount"] if _overbilled else []
 
     _samples = OUT / "k1" / "samples"
     for _file, (_url, _sha, _page) in k1["REAL_K1S"].items():

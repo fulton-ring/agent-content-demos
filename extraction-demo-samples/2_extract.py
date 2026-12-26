@@ -49,9 +49,12 @@ def _():
     ## What a model is asked for
 
     Each value comes back typed: the text **as printed**, the **value** in the form the prospect's system wants
-    (an ISO date, a plain number), and the **box** on the page where it was read, `[x0, y0, x1, y1]` in 0-1000 page
-    coordinates. The box is what links every value to its place on the page; the vision model gives it directly, so
-    no OCR step is needed. Pydantic AI validates every answer against these schemas and retries malformed ones.
+    (an ISO date, a plain number), and the **box** on the page where it was read. The box is what links every value
+    to its place on the page; the vision model gives it directly, so no OCR step is needed. We ask for it as
+    `box_2d`, `[ymin, xmin, ymax, xmax]` on a 0-1000 scale, the form
+    [Google documents](https://ai.google.dev/gemini-api/docs/image-understanding) Gemini as trained on. On the first
+    run we asked for `[x0, y0, x1, y1]`: Gemini gave that order on some pages and its own on others, and only 100 of
+    497 links landed. Pydantic AI validates every answer against these schemas and retries malformed ones.
     """)
     return
 
@@ -61,7 +64,7 @@ def _():
     class Value(BaseModel):
         printed: str = Field(description="the text exactly as printed on the page")
         value: str = Field(description="dates as YYYY-MM-DD; amounts and quantities as a plain number like -1234.5")
-        box: list[float] = Field(description="[x0, y0, x1, y1] in 0-1000 page coordinates, tight around the text")
+        box_2d: list[float] = Field(description="[ymin, xmin, ymax, xmax] normalized to 0-1000, tight around the text")
 
     class Line(BaseModel):
         description: Value
@@ -211,8 +214,10 @@ def _():
             flat = {k: v for k, v in output.items() if k != "lines" and v is not None}
             for i, line in enumerate(output["lines"], 1):
                 flat |= {f"line {i} {k}": v for k, v in line.items()}
-        for v in flat.values():  # Gemini writes a wrapped line's break as a literal backslash-n
-            v["value"] = " ".join(v["value"].replace("\\n", " ").split())
+        for v in flat.values():
+            v["value"] = " ".join(v["value"].replace("\\n", " ").split())  # Gemini wrote line breaks as a literal \n
+            y0, x0, y1, x1 = v.pop("box_2d") if len(v["box_2d"]) == 4 else (0, 0, 0, 0)
+            v["box"] = [x0, y0, x1, y1]
         return flat
 
     return (flatten,)
