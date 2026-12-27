@@ -10,6 +10,12 @@ Your firm is a CPA practice that works only with banks, credit unions, mortgage 
 
 ## 1. Sort client documents and draft follow-ups
 
+**Reframed: their software already sells this.** Turn on Suralink's Document Prescreen Agent (confirm your plan includes it) to check each upload and tell the client what to fix. On top of it, draft one short follow-up note per engagement, for staff to approve, listing everything still outstanding or flagged. Also match any files sent outside Suralink, such as by email, to the right request.
+
+> Suralink, Document Prescreen Agent: "It looks at document type, period, completeness, and fit with the request description, and flags" ([vendor page](https://www.suralink.com/document-prescreen-agent))
+
+_The original pitch, for reference:_
+
 **What the AI does.** As clients send files for an audit or review, it matches each one to your request list, flags items that look incomplete or from the wrong period, and drafts a short follow-up note listing what is still needed.
 
 **What a person checks.** A staff member confirms the matches and edits and sends each follow-up. Nothing goes to a client on its own.

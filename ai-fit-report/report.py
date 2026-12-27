@@ -16,6 +16,7 @@ def _():
     from urllib.parse import urlsplit
 
     import httpx
+    import lxml.html
     import marimo as mo
     import trafilatura
     from pydantic import BaseModel, Field
@@ -34,6 +35,7 @@ def _():
         fuzz,
         httpx,
         json,
+        lxml,
         mo,
         os,
         re,
@@ -67,7 +69,9 @@ def _(
        page on each task;
     5. writes a baseline report from the industry name alone, and has the checker say whether each
        site-based task is just the baseline task again (the "reads generic" test);
-    6. writes a review file a person fills in, and reads it back to score the findings.
+    6. searches the own sites of the vendors the report names for features that already do each task,
+       and reframes or drops a task their software already sells;
+    7. writes a review file a person fills in, and reads it back to score the findings.
 
     Model answers are saved in `runs/`, so a rerun gives the same numbers without new model calls.
     Set `REFRESH=1` to call the models again.
@@ -401,7 +405,7 @@ def _(
                 }
             )
     mo.ui.table(quote_rows, selection=None)
-    return (quote_rows,)
+    return normalize, quote_rows
 
 
 @app.cell
@@ -625,7 +629,162 @@ def _(
     mo,
 ):
     mo.md(r"""
-    ## Step 7. The reports, and a review file for a person
+    ## Step 7. Does their own software already sell the task?
+
+    Our first run's worst miss: three of nine tasks were things the company's own software already sells,
+    and neither model knew, because a model doesn't know a vendor's current product list. So for each
+    system the report names, a model with web search (OpenRouter's web search tool, paid per search
+    through OpenRouter) reads the vendor's own pages and lists the features that do each task's work.
+    It returns each feature with a quote and the vendor page it came from, and for a task that's already
+    sold it says what we'd add on top, or to drop it.
+
+    We then fetch every cited page ourselves and check the quote is on it, and that the page is on the
+    vendor's own site, the same way Step 4 checks the report's quotes. Here we match against all the
+    text on the page, not the article text Step 1 extracts: vendor pages put features in cards and
+    side panels that article extraction drops, and our first repeat run missed real quotes that way.
+    Step 8 shows a flagged task with the vendor's feature and the reframed task above the original pitch.
+    """)
+
+
+@app.cell
+def _(
+    Agent,
+    BaseModel,
+    Field,
+    os,
+):
+    from typing import Literal as _Literal
+
+    from pydantic_ai.capabilities import WebSearch
+
+    VENDOR_MODEL = os.environ.get("VENDOR_MODEL", "anthropic/claude-sonnet-5.6")
+
+    class VendorSite(BaseModel):
+        system: str = Field(description="The system as the report names it.")
+        domain: str = Field(description="The vendor's own website domain, e.g. 'example.com'.")
+
+    class VendorFeature(BaseModel):
+        system: str
+        feature: str = Field(description="The feature's name as the vendor sells it.")
+        url: str = Field(description="The vendor's own page that describes the feature.")
+        quote: str = Field(description="Copied word for word from that page, 5 to 40 words, on what it does.")
+
+    class TaskVendorCheck(BaseModel):
+        task: int = Field(ge=1, le=3)
+        already_sold: bool = Field(description="True only if a listed feature does most of the task's work.")
+        features: list[VendorFeature] = Field(description="Features that overlap the task, if any.")
+        action: _Literal["keep", "reframe", "drop"]
+        reframed_task: str = Field(description="For reframe: the task as what we'd add on top, else empty.")
+
+    class VendorCheck(BaseModel):
+        vendor_sites: list[VendorSite]
+        tasks: list[TaskVendorCheck] = Field(min_length=3, max_length=3)
+
+    VENDOR_PROMPT = """You check a short list of AI tasks proposed for a small business against what the
+    software it already uses sells today. You get the tasks and the systems the report names.
+    1. For each system, find the vendor's own website. Skip general office software unless a task
+       depends on it.
+    2. Search the vendor's own pages (product, feature and help pages, not reviews or resellers) for
+       features that do the work in each task's "what the AI does". Quote each page word for word, with
+       its URL.
+    3. Mark a task already_sold only if a feature the vendor sells now does most of that work inside the
+       system the company uses, so they could switch it on instead of paying for a build. Writing help
+       that still needs their records connected doesn't count, nor does a feature announced as coming later.
+    4. For an already_sold task: action "reframe" with what we'd add on top of the feature, if real work
+       is left, or "drop". Otherwise action "keep", with features listing any partial overlap you found.
+    """
+    vendor_checker = Agent(
+        f"openrouter:{VENDOR_MODEL}",
+        output_type=VendorCheck,
+        instructions=VENDOR_PROMPT,
+        defer_model_check=True,
+        capabilities=[WebSearch(max_uses=8)],
+    )
+    return VENDOR_MODEL, VendorCheck, vendor_checker
+
+
+@app.cell
+async def _(
+    REFRESH,
+    RUNS_DIR,
+    VENDOR_MODEL,
+    VendorCheck,
+    companies,
+    fuzz,
+    httpx,
+    json,
+    lxml,
+    mo,
+    normalize,
+    reports,
+    saved_run,
+    time,
+    urlsplit,
+    vendor_checker,
+):
+    vendor_checks: dict[str, VendorCheck] = {}
+    vendor_runs: dict[str, dict] = {}
+    for _company in companies:
+        _path = RUNS_DIR / f"{_company.slug}.vendor.json"
+        if REFRESH or not _path.exists():
+            _tasks = "\n".join(
+                f"{i}. {t.title}: {t.what_the_ai_does} "
+                f"(systems named: {', '.join(t.systems_named) or 'none'})"
+                for i, t in enumerate(reports[_company.slug].tasks, start=1)
+            )
+            _started = time.perf_counter()
+            _run = await vendor_checker.run(f"Company: {_company.industry}.\n\nTasks:\n{_tasks}")
+            saved_run(_path, _run, _started, VENDOR_MODEL)
+        vendor_runs[_company.slug] = json.loads(_path.read_text())
+        vendor_checks[_company.slug] = VendorCheck.model_validate(vendor_runs[_company.slug]["output"])
+
+    # Fetch every page a feature cites: the quote has to be on it, and the page on the vendor's own site.
+    vendor_rows = []
+    with httpx.Client(
+        follow_redirects=True, timeout=30, headers={"User-Agent": "Mozilla/5.0 (research spike)"}
+    ) as _client:
+        for _slug, _check in vendor_checks.items():
+            _domains = {v.system: v.domain.removeprefix("www.") for v in _check.vendor_sites}
+            for _task in _check.tasks:
+                for _feature in _task.features:
+                    try:
+                        _response = _client.get(_feature.url)
+                        _status = _response.status_code
+                    except httpx.HTTPError:
+                        _status = 0
+                    _page_text = ""
+                    if _status == 200:
+                        _doc = lxml.html.fromstring(_response.text)
+                        for _hidden in _doc.xpath("//script|//style|//noscript"):
+                            _hidden.drop_tree()
+                        _page_text = normalize(_doc.text_content())
+                    _score = fuzz.partial_ratio(normalize(_feature.quote), _page_text) if _page_text else 0
+                    _host = urlsplit(_feature.url).hostname or ""
+                    vendor_rows.append(
+                        {
+                            "company": _slug,
+                            "task": _task.task,
+                            "already sold": _task.already_sold,
+                            "action": _task.action,
+                            "system": _feature.system,
+                            "feature": _feature.feature,
+                            "url": _feature.url,
+                            "vendor's own site": any(_host.endswith(d) for d in _domains.values()),
+                            "page status": _status,
+                            "quote found": _score >= 95,
+                        }
+                    )
+                    time.sleep(1)
+    mo.ui.table(vendor_rows, selection=None)
+    return vendor_checks, vendor_rows, vendor_runs
+
+
+@app.cell
+def _(
+    mo,
+):
+    mo.md(r"""
+    ## Step 8. The reports, and a review file for a person
 
     Each report is written to `output/<company>.md`, with every quote linked to its page and every
     assumption labeled. A quote Step 4 couldn't find is marked. The review file has one row per claim
@@ -642,9 +801,12 @@ def _(
     companies,
     quote_rows,
     reports,
+    vendor_checks,
+    vendor_rows,
 ):
     def render_report(name: str, slug: str) -> str:
         report = reports[slug]
+        vendor_found = {(r["task"], r["url"]): r["quote found"] for r in vendor_rows if r["company"] == slug}
         found = {(r["quote"], r["url"]): r["found"] for r in quote_rows if r["company"] == slug}
 
         def cite(quotes: list) -> str:
@@ -667,9 +829,21 @@ def _(
             "",
         ]
         for number, task in enumerate(report.tasks, start=1):
+            vendor = vendor_checks[slug].tasks[number - 1]
+            lines += [f"## {number}. {task.title}", ""]
+            if vendor.already_sold:
+                lines += [
+                    f"**{'Dropped' if vendor.action == 'drop' else 'Reframed'}: their software already sells "
+                    f"this.** {vendor.reframed_task}",
+                    "",
+                ]
+                lines += [
+                    f'> {f.system}, {f.feature}: "{f.quote}" ([vendor page]({f.url}))'
+                    + ("" if vendor_found[(number, f.url)] else " **(quote not found)**")
+                    for f in vendor.features
+                ]
+                lines += ["", "_The original pitch, for reference:_", ""]
             lines += [
-                f"## {number}. {task.title}",
-                "",
                 f"**What the AI does.** {task.what_the_ai_does}",
                 "",
                 f"**What a person checks.** {task.what_a_person_checks}",
@@ -789,6 +963,9 @@ def _(
     quote_rows,
     report_runs,
     review_rows,
+    vendor_checks,
+    vendor_rows,
+    vendor_runs,
 ):
     def share(part: int, whole: int) -> str:
         return f"{part}/{whole} ({part / whole:.0%})" if whole else "n/a"
@@ -813,7 +990,8 @@ def _(
             "reads_as_addition",
             "plain_words",
         ]
-        _calls = [report_runs[_slug], check_runs[_slug], *baseline_runs[_slug]]
+        _calls = [report_runs[_slug], check_runs[_slug], *baseline_runs[_slug], vendor_runs[_slug]]
+        _vendor = [r for r in vendor_rows if r["company"] == _slug and r["already sold"]]
         summary_rows.append(
             {
                 "company": _slug,
@@ -831,6 +1009,12 @@ def _(
                 "tasks not in generic list": share(
                     sum(o.verdict != "same task" for o in overlaps[_slug].overlaps), 3
                 ),
+                "tasks flagged already sold": sum(t.already_sold for t in vendor_checks[_slug].tasks),
+                "flag citations on vendor site, quote found": share(
+                    sum(r["vendor's own site"] and r["quote found"] for r in _vendor), len(_vendor)
+                ),
+                "vendor check seconds": vendor_runs[_slug]["seconds"],
+                "vendor check cost $": round(vendor_runs[_slug]["cost_usd"] or 0, 4),
                 "report seconds": report_runs[_slug]["seconds"],
                 "report cost $": round(report_runs[_slug]["cost_usd"] or 0, 4),
                 "all calls cost $": round(sum(c["cost_usd"] or 0 for c in _calls), 4),
@@ -839,6 +1023,16 @@ def _(
 
     _claim_rows = [r for r in review_rows if r["level"] == "claim"]
     _task_rows = [r for r in review_rows if r["level"] == "task"]
+    # The answer key for Step 7: tasks the agent's review marked as already sold by their software.
+    _known = {(r["company"], r["where"]) for r in _task_rows if r["agent_not_already_done"].strip() == "no"}
+    _flagged = {
+        (slug, f"task {t.task}") for slug, c in vendor_checks.items() for t in c.tasks if t.already_sold
+    }
+    vendor_score = {
+        "known overlaps flagged": share(len(_known & _flagged), len(_known)),
+        "other tasks flagged": share(len(_flagged - _known), len(_task_rows) - len(_known)),
+        "flagged": sorted(" ".join(f) for f in _flagged),
+    }
     review_summary = {
         "agent: claims correct": share(*graded(_claim_rows, "agent_correct")),
         "agent: tasks specific": share(*graded(_task_rows, "agent_specific")),
@@ -847,11 +1041,16 @@ def _(
         "reviewer: tasks specific": share(*graded(_task_rows, "reviewer_specific")),
         "reviewer: would talk": share(*graded(_task_rows, "reviewer_would_talk")),
     }
-    (OUT_DIR / "summary.json").write_text(
-        json.dumps({"companies": summary_rows, "review": review_summary}, indent=2)
+    _summary = {"companies": summary_rows, "review": review_summary, "vendor check": vendor_score}
+    (OUT_DIR / "summary.json").write_text(json.dumps(_summary, indent=2))
+    print(json.dumps(_summary, indent=2))
+    mo.vstack(
+        [
+            mo.ui.table(summary_rows, selection=None),
+            mo.ui.table([review_summary], selection=None),
+            mo.ui.table([vendor_score], selection=None),
+        ]
     )
-    print(json.dumps({"companies": summary_rows, "review": review_summary}, indent=2))
-    mo.vstack([mo.ui.table(summary_rows, selection=None), mo.ui.table([review_summary], selection=None)])
 
 
 @app.cell
@@ -861,13 +1060,15 @@ def _(
     mo.md(r"""
     ## What didn't work, and what this doesn't show
 
-    - **Proposing what their software already sells.** The worst miss isn't a wrong fact. The bank-audit
-      firm's client portal is Suralink, which sells an agent that checks each client upload against the
-      request list, and that is the firm's task 1. The property manager runs on AppFolio, which reads and
-      codes vendor bills and auto-matches bank lines, and those are its tasks 1 and 2. The writer saw
-      both systems (after the link fix below) and only hedged with an assumption; the checker passed
-      "not already done" on all of them. Neither model knows what a vendor sells. The agent's review
-      column `agent_not_already_done` records it; a vendor-feature lookup is the next step.
+    - **Proposing what their software already sells.** In the first run, the writer named Suralink and
+      AppFolio but only hedged, and the checker passed "not already done" on all nine tasks: neither
+      model knows what a vendor sells. Step 7 fixes that with a web search of the vendor's own pages. It
+      is still a model judging "most of the work": AppFolio's Narrative Highlights, a beta feature that
+      drafts owner-packet summaries, sits on the line for the property manager's task 3, and one of three
+      runs flagged it. A founder should read each flag's vendor page before the call.
+    - **Article text extraction misses vendor features.** Vendor pages put features in cards and side
+      panels. Matching the vendor's quotes against the Step 1 extract missed 3 of 4 real quotes in one
+      repeat run, so Step 7 matches against all the text on the page instead.
     - **Text extraction dropped the links that name their systems.** The first run read text only and
       never saw Suralink or AppFolio at all. That run is kept in `runs-text-only/` and
       `output-text-only/`; this run adds each page's outbound link hosts.

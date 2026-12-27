@@ -10,6 +10,13 @@ Winfield Property Management manages apartment communities and other rental prop
 
 ## 1. Prepare vendor bills for approval
 
+**Reframed: their software already sells this.** Switch on AppFolio Bill Entry (sold on Plus and Max; Core customers can ask to add it) and write its coding instructions from past bills. On top, suggest a payment date for each bill from its due date and the property's available cash, and test whether its flags catch the unusual amounts that matter to us.
+
+> AppFolio, Realm-X Accounting Performer: Bill Entry: "When a bill arrives, Accounting Performer splits the PDF, reads the invoice, codes the fields, and creates the bill based on your process." ([vendor page](https://www.appfolio.com/blog/how-realm-x-accounting-performer-saves-30-hours-a-month))
+> AppFolio, Realm-X Accounting Performer: Bill Entry (irregular and duplicate flags): "Irregular and duplicate bills are flagged for review, helping your team focus on what needs attention." ([vendor page](https://www.appfolio.com/blog/how-realm-x-accounting-performer-saves-30-hours-a-month))
+
+_The original pitch, for reference:_
+
 **What the AI does.** Reads each vendor invoice and fills in the vendor, property, amount, due date and expense account, based on how past bills were recorded. It flags possible duplicates and unusual amounts, and lines up a suggested payment date.
 
 **What a person checks.** Your bookkeeper or approver checks each prepared bill against the invoice, fixes anything wrong, and approves it before it is recorded or paid.
@@ -32,6 +39,14 @@ Systems named on their pages: AppFolio.
 - Assumption: The running cost assumes 1,000 to 4,000 invoices a month.
 
 ## 2. Match bank statements to your books
+
+**Reframed: their software already sells this.** Use AppFolio Bank Feed for matching, and Loan Tracking for mortgage entries. On top, take the items left unmatched, suggest a likely reason for each, and list expected mortgage and other recurring payments that haven't appeared, including any tracked only in Excel or Google Sheets.
+
+> AppFolio, Bank Feed: "Once Bank Feed successfully pulls in your bank transactions, it automatically matches and clears them with associated records in AppFolio, handling up to 80-90% automatically." ([vendor page](https://www.appfolio.com/articles/automated-bank-reconciliations))
+> AppFolio, Bank Feed (AI suggested matches): "For any bank transactions that Bank Feed can’t automatically match, AI will surface AppFolio records that are likely matches for the transaction" ([vendor page](https://www.appfolio.com/articles/automated-bank-reconciliations))
+> AppFolio, Loan Tracking: "Monitor your loans payable in a single location and save time with automated transaction creation." ([vendor page](https://www.appfolio.com/property-manager/accounting-reporting))
+
+_The original pitch, for reference:_
 
 **What the AI does.** Matches bank transactions to ledger entries, including monthly mortgage payments. It lists what doesn't match, suggests a likely reason for each item, and points out expected payments that haven't appeared.
 
