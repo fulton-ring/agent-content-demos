@@ -508,7 +508,10 @@ def _(mo):
 def _(HERE, RESULTS, answers, dt, json, pd, random, requester_code, rows, to_read):
     _years = {2012: 2, 2013: 2, 2022: 2, 2023: 3, 2024: 3, 2025: 3, 2026: 3}
     _rng = random.Random(375)
-    _by_year = {y: sorted(str(d) for d in to_read.date if d.year == y) for y in _years}
+    # The pool the sample was drawn from: the Wayback links for 2012-2013, the Data Liberation Project's from 2022.
+    _pool = to_read[(to_read.source == "Data Liberation Project") | (to_read.source == "Wayback index")]
+    _pool = _pool[[(d.year <= 2013) == (s == "Wayback index") for d, s in zip(_pool.date, _pool.source, strict=True)]]
+    _by_year = {y: sorted(str(d) for d in _pool.date if d.year == y) for y in _years}
     sample = [d for y in sorted(_years) for d in sorted(_rng.sample(_by_year[y], _years[y]))]
     key = json.loads((HERE / "answer_key.json").read_text())
     assert sorted(sample) == sorted(k for k in key if k != "_about"), "the answer key isn't for this sample"
@@ -800,6 +803,25 @@ def _(RESULTS, joined, pd):
     return
 
 
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    A check on the join: on the day a request was decided, the briefing often marked its row approved or denied.
+    Where it did, does OpenFEMA's outcome agree? Disagreements on original requests are mostly denials later won
+    on appeal, which OpenFEMA files as a declaration under the original request date.
+    """)
+    return
+
+
+@app.cell
+def _(RESULTS, joined, pd):
+    _s = joined[joined.state.notna() & (joined.marked != "") & joined.outcome.isin(["declared", "turned down"])]
+    marks_vs_openfema = pd.crosstab([_s.appeal, _s.marked], _s.outcome)
+    marks_vs_openfema.to_csv(RESULTS / "briefing_marks_vs_openfema.csv")
+    marks_vs_openfema
+    return
+
+
 @app.cell
 def _(LAST_TABLE, RESULTS, joined):
     at_removal = (
@@ -909,11 +931,12 @@ def _(mo):
     mo.md(r"""
     ## What didn't work, and what this doesn't show
 
-    - **The Wayback Machine alone is thin.** It saw 50-170 briefing links a year before the Data Liberation
-      Project started logging them in September 2022, so most 2014-2021 briefings are reachable only through
-      disastercenter.com's copies. Those weren't read here: the machine this ran on couldn't download from
-      disastercenter.com, so the rebuild of 2014 to mid-2022 is left to a follow-up. The coverage table counts them.
-    - **Twelve briefings from 2012 and 2013 have no table at all**; those editions left the slide out.
+    - **The Wayback Machine alone is thin.** It saw 52-165 briefing links a year in 2012-2018, so most 2014-2021
+      briefings are reachable only through disastercenter.com's copies. Those weren't read here: the machine this
+      ran on couldn't download from disastercenter.com, so the rebuild of 2014 to mid-2022 is left to a follow-up.
+      The coverage table counts them. The Wayback index for 2019-2022 wasn't collected (the browser service ran out
+      of free minutes); disastercenter.com covers those years.
+    - **65 briefings from 2012-2015 have no table at all**; those editions left the slide out.
     - **The model missed the printed count** on some 2023-2025 briefings, where the count sits in the slide title
       (it returned none). The rows were still right, and the count can be recomputed from them.
     - **Appeals are hard to join.** OpenFEMA keeps one record per request and overwrites its date when an appeal is

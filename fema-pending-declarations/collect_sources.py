@@ -20,6 +20,9 @@ from playwright.sync_api import Page, sync_playwright
 HERE = Path(__file__).parent
 SOURCES = HERE / "sources"
 YEARS = range(2012, 2027)
+# The Data Liberation Project logs every briefing link from September 29, 2022, so the Wayback index is only
+# needed before that.
+WAYBACK_YEARS = range(2012, 2023)
 CDX = (
     "https://web.archive.org/cdx/search/cdx?url=content.govdelivery.com/attachments/USDHSFEMA/{year}/"
     "&matchType=prefix&collapse=urlkey&fl=original,timestamp,statuscode,mimetype"
@@ -98,7 +101,7 @@ def main() -> None:
                 with out.open("w", newline="") as f:
                     csv.writer(f).writerows([["year", "label", "url", "head_status", "content_type"], *rows])
                 print(f"disastercenter {year}: {len(rows)} links", flush=True)
-        for year in YEARS:
+        for year in WAYBACK_YEARS:
             out = SOURCES / f"wayback_{year}.csv"
             if out.exists():
                 continue
@@ -111,7 +114,7 @@ def main() -> None:
             print(f"wayback {year}: {len(rows)} rows", flush=True)
             time.sleep(8)
         browser.close()
-    missing = [y for y in YEARS if not (SOURCES / f"wayback_{y}.csv").exists()]
+    missing = [y for y in WAYBACK_YEARS if not (SOURCES / f"wayback_{y}.csv").exists()]
     sys.exit(1 if missing else 0)
 
 
