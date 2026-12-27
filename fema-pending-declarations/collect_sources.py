@@ -34,7 +34,10 @@ HEAD_CHECK = """async (urls) => {
   async function worker() {
     while (next < urls.length) {
       const i = next++;
-      try { const r = await fetch(urls[i], {method: 'HEAD'}); out[i] = [r.status, r.headers.get('content-type') || '']; }
+      try {
+        const r = await fetch(urls[i], {method: 'HEAD'});
+        out[i] = [r.status, r.headers.get('content-type') || ''];
+      }
       catch (e) { out[i] = [0, String(e).slice(0, 60)]; }
     }
   }
