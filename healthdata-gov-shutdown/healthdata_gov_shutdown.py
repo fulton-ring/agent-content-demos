@@ -290,32 +290,32 @@ def _(mo):
 
 
 @app.cell
-def _(CC_CRAWLS, CC_INDEX, CUTOFF, cached, json, pd, re):
+def _(CC_CRAWLS, CC_INDEX, CUTOFF, cached, json, pd, re, time):
     _captures = []
     crawl_failures = []
+    _index = {"url": "healthdata.gov/*", "output": "json"}
     for _crawl in CC_CRAWLS:
-        _pages_raw = cached(
-            f"{CC_INDEX}/{_crawl}-index",
-            {"url": "healthdata.gov/*", "output": "json", "showNumPages": "true"},
-            tries=6,
-            timeout=150,
-        )
+        _pages_raw = cached(f"{CC_INDEX}/{_crawl}-index", _index | {"showNumPages": "true"}, tries=6, timeout=150)
         if _pages_raw is None:
             crawl_failures.append(f"{_crawl}: page count")
             continue
         _pages = json.loads(_pages_raw)["pages"]
         assert 0 < _pages < 50
-        for _p in range(_pages):
-            _raw = cached(
-                f"{CC_INDEX}/{_crawl}-index",
-                {"url": "healthdata.gov/*", "output": "json", "page": str(_p)},
-                tries=6,
-                timeout=150,
-            )
-            if _raw is None:
-                crawl_failures.append(f"{_crawl}: index page {_p}")
-                continue
-            _captures += [dict(json.loads(line), crawl=_crawl) for line in _raw.decode().splitlines() if line]
+        _todo = list(range(_pages))
+        # The index server is often overloaded (502/504). Retry failed pages in up to 4 rounds, a minute apart.
+        for _round in range(4):
+            _failed = []
+            for _p in _todo:
+                _raw = cached(f"{CC_INDEX}/{_crawl}-index", _index | {"page": str(_p)}, tries=6, timeout=150)
+                if _raw is None:
+                    _failed.append(_p)
+                    continue
+                _captures += [dict(json.loads(line), crawl=_crawl) for line in _raw.decode().splitlines() if line]
+            _todo = _failed
+            if not _todo:
+                break
+            time.sleep(60)
+        crawl_failures += [f"{_crawl}: index page {_p}" for _p in _todo]
     captures = pd.DataFrame(_captures)
     captures["before"] = captures["timestamp"] < CUTOFF
     _id = r"healthdata\.gov/(?!api/|d/|download/|resource/)[^/]+/[^/?]+/([a-z0-9]{4}-[a-z0-9]{4})(?:[/?]|$)"
@@ -634,6 +634,7 @@ def _(
     WAYBACK_SAMPLE,
     captures,
     fetch,
+    href_check,
     json,
     links,
     list_a,
@@ -645,6 +646,8 @@ def _(
     _lil_files = dict(zip(list_a["key"], list_a["lil_files"], strict=False))
     history["lil_copy"] = history["key"].map(_lil_files).fillna(0).astype(int) > 0
     history["cc_data_copy"] = history["hd_id"].isin(_cc_data)
+    _ext_ok = (href_check["status"] > 0) & (href_check["status"] < 400)
+    history["external_ok"] = history["hd_id"].isin(set(href_check.loc[_ext_ok, "hd_id"]))
 
     _tables = sorted(
         set(list_a.loc[list_a["kind"] == "data", "hd_id"].dropna())
@@ -694,8 +697,14 @@ def _(href_check, history, old_summary, pd, wayback):
             "an API link answers": _pct(int(df["api_ok"].sum()), n),
             "Harvard LIL file copy": _pct(int(df["lil_copy"].sum()), n),
             "Common Crawl data copy": _pct(int(df["cc_data_copy"].sum()), n),
-            "neither a Data.gov record nor any copy": _pct(
-                int((~hit & ~df["lil_copy"] & ~df["cc_data_copy"] & (df["elsewhere_org"] == "")).sum()), n
+            "link-only record whose external target answers": _pct(int(df["external_ok"].sum()), n),
+            "none of the above": _pct(
+                int(
+                    (
+                        ~hit & ~df["lil_copy"] & ~df["cc_data_copy"] & ~df["external_ok"] & (df["elsewhere_org"] == "")
+                    ).sum()
+                ),
+                n,
             ),
         }
 
@@ -771,7 +780,7 @@ def _(
 ):
     _cols = [
         "list", "key", "hd_id", "title", "kind", "match", "score", "dg_slug", "dg_title", "elsewhere_org",
-        "links", "link_ok", "api_listed", "api_ok", "lil_copy", "cc_data_copy", "wayback",
+        "links", "link_ok", "api_listed", "api_ok", "lil_copy", "cc_data_copy", "external_ok", "wayback",
     ]  # fmt: skip
     history[_cols].to_csv(OUT / "datasets.csv", index=False)
     old_urls.to_csv(OUT / "old_urls.csv", index=False)
