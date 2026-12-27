@@ -16,7 +16,7 @@ carry citations through its streamed text, and a question schema whose sources a
 
 ```bash
 export OPENROUTER_API_KEY=...   # never committed or printed
-./run.sh                        # about 1 minute and $0.22 on OpenRouter
+./run.sh                        # about 1.5 minutes and $0.50 on OpenRouter (a rerun scores a few points differently, e.g. 88% off and 100% on)
 ```
 
 `run.sh` runs `build.py` (it skips companies already built; `REBUILD=1` writes new documents and questions, which
