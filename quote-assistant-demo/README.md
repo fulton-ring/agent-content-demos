@@ -18,6 +18,8 @@ export OPENROUTER_API_KEY=...   # model spend for one run is about $0.09
 ./run.sh                         # or ./run.sh --screenshot to retake outputs/quote_page.png
 ```
 
+The run overwrites the committed `outputs/results.json` and `outputs/quote_page.html`. Model answers vary by one or two lines per run (a re-run gave 68/72 for pick and 50/72 for strict, against the 67/72 and 49/72 below).
+
 Needs [uv](https://docs.astral.sh/uv/). It runs `quote_assistant.py`, a [marimo](https://marimo.io) notebook,
 as a script and writes `outputs/results.json` (every scored line) and `outputs/quote_page.html` (the demo page).
 To read it step by step or paste your own RFQ: `uv run marimo edit quote_assistant.py`.
