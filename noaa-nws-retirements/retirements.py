@@ -879,7 +879,10 @@ def _(RUN_DATE, erh_maps, get, random, time):
         bare = url.split("://", 1)[-1]  # with the scheme the API often times out
         for _ in range(3):
             time.sleep(1)  # the availability API rate-limits bursts
-            answer = get(f"https://archive.org/wayback/available?url={bare}&timestamp={_stamp}").json()
+            try:
+                answer = get(f"https://archive.org/wayback/available?url={bare}&timestamp={_stamp}").json()
+            except RuntimeError:
+                return "error"
             if "error" not in answer:
                 snap = answer["archived_snapshots"]
                 return snap["closest"]["timestamp"][:8] if snap.get("closest") else ""

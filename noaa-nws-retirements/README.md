@@ -103,6 +103,8 @@ holds copies of any of them. The erh/gis maps can be captured in under a minute 
 
 ## What it doesn't show
 
+- The Internet Archive columns show "error" when archive.org rate-limits the run (HTTP 429); the rest of the numbers don't depend on them. A re-run by the manager hit this and got 0 of 11 pages and 4 of 20 maps instead of the 9 and 7 reported here.
+
 - The Internet Archive's CDX search refused our connections, so we learn only the snapshot closest to the run
   date, not how many there are. Two lookups timed out on every try.
 - The Data Rescue Project and HIFLD Next checks are title and description searches; a copy filed under another
