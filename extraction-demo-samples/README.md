@@ -2,7 +2,7 @@
 
 Can we show a back-office buyer extraction working on documents shaped like theirs, without their data? This demo makes its own sample documents: supplier invoices in three layouts and Schedule K-1s. It reads them with one vision model and checks them with a second. It flags values for a person, links every value to its place on the page, and writes the result as the file the buyer's system imports. Everything is scored against an answer key.
 
-**The answer is yes.** On 27 sample pages the pipeline let no wrong value through, flagged the planted supplier billing error every time, and placed every page link it was scored on. It cost about a cent a page. The demo works as a small static app: one review page per document, no uploads and no server. What it can't show is accuracy on a prospect's own files. The samples are ours, and the README and every page say so.
+**The answer is yes, with a caveat.** On 27 sample pages the pipeline let no wrong value through in the two runs we logged, but a third run (the review re-run) let one through, because both models read an invoice's 0% VAT as a tax of 0 and so agreed. It flagged the planted supplier billing error every time, and placed every page link it was scored on. It cost about a cent a page. The demo works as a small static app: one review page per document, no uploads and no server. What it can't show is accuracy on a prospect's own files. The samples are ours, and the README and every page say so.
 
 ![The review screen: an invoice with its one flagged value, and each value linked to its box on the page](screenshots/1-invoice-A-371-scan1.png)
 
@@ -19,7 +19,7 @@ Read the three notebooks in order, each top to bottom (`uv run marimo edit 1_sam
 ./run.sh --screenshots  # also retakes screenshots/ (Playwright installs Chromium, or set CHROMIUM_PATH)
 ```
 
-You need [uv](https://docs.astral.sh/uv/) and `OPENROUTER_API_KEY`, and a full checkout of this repo, because the K-1 samples come from running `../k1-extraction-review-queue/1_documents.py` as it is. That notebook downloads three public sample K-1s from their issuers' sites and two blank IRS forms from irs.gov, and checks their hashes. Nothing downloaded is committed. Model answers are saved under `output/answers/`, and a re-run reuses them. Delete that folder to call the models again. Set `DEMO_OUTPUT_DIR` to write somewhere other than `output/`.
+You need [uv](https://docs.astral.sh/uv/) and `OPENROUTER_API_KEY`, and a full checkout of this repo, because the K-1 samples come from running `../k1-extraction-review-queue/1_documents.py` as it is. That notebook downloads three public sample K-1s from their issuers' sites and two blank IRS forms from irs.gov, and checks their hashes. Nothing downloaded is committed. The first run on a fresh clone calls the models (about $0.30 and 2 minutes). Model answers are then saved under `output/answers/`, and a re-run reuses them. Delete that folder to call the models again. Set `DEMO_OUTPUT_DIR` to write somewhere other than `output/`.
 
 It writes `output/results.md` (every table below), `output/import/*.csv` (the import files) and `output/review/index.html` (the review pages). `run.sh` copies the results and import files into [`sample_output/`](sample_output/).
 
@@ -47,7 +47,7 @@ From `./run.sh --screenshots` on a fresh clone of this branch on 2026-12-26. It 
 | Qwen alone, rules only | 9 K-1s | 125 of 132 | 0 of 7 | 7 | 5 |
 
 - **Planted billing error:** flagged on all 3 invoices that carry it ("quantity × unit price isn't the amount"). It is the one flagged value in the screenshot above.
-- **Flagged-value catch rate:** the second-model check flagged every wrong value in every direction and run: 12 of 12 for Qwen as reader in this run, and 16 of 16 in the earlier clean run. Across the two runs made while building, Gemini made 4 mistakes and all 4 were flagged (see *What didn't work* in `3_results.py`). Without the check, rules alone caught none of them.
+- **Flagged-value catch rate:** the second-model check flagged every wrong value in every direction and run: 12 of 12 for Qwen as reader in this run, and 16 of 16 in the earlier clean run. Across the two runs made while building, Gemini made 4 mistakes and all 4 were flagged (see *What didn't work* in `3_results.py`). Without the check, rules alone caught none of them. The review re-run found the limit: 574 of 576 values right, and 15 of 16 wrong values flagged. The miss was invoice B-371 `tax`, where both models read VAT 0% as 0 instead of none, so they agreed and nothing was flagged. The check cannot catch an error both models make. Planted traps are how we find those.
 - **Review load:** 20 flags on 575 values. Of those, 3 are the planted error and 6 are K-1 boxes that point to a statement, which go to a person by design. The other 11 are Qwen misreading or mislabeling something Gemini got right: dates read day first on a US supplier's invoice, and K-1 code letters written into the box number.
 - **Page links:** 498 of 498 landed on the value (446 invoice values and 52 made-up K-1 values; the real K-1s have no boxes in their key). A link lands if the centre of Gemini's box is inside the key's box, widened by 1.5% of the page to allow for scan rotation.
 - **Cost and time:** $0.0111 per invoice and $0.0093 per K-1 for both models together. The models run in parallel, so a page takes about 8 to 10 seconds.
@@ -63,7 +63,7 @@ From `./run.sh --screenshots` on a fresh clone of this branch on 2026-12-26. It 
 ## What it doesn't show
 
 - **Accuracy on a prospect's own documents.** We drew these samples, so their layouts are cleaner and more regular than real supplier mail. The numbers say the pipeline works, not what its error rate would be on a client's files.
-- **Run-to-run variation.** Gemini was perfect in both clean runs and made two mistakes in each of the two runs made while building. Four runs don't pin down an error rate, and Qwen's answers change from run to run.
+- **Run-to-run variation.** Gemini was perfect in both clean runs and made two mistakes in each of the two runs made while building. Four runs don't pin down an error rate (a fifth, the review re-run, had one accepted error), and Qwen's answers change from run to run.
 - **Strict scoring of names.** A K-1 issuer name read together with its address counts as wrong, since it would go into the import file that way.
 - **Coding, matching and posting.** No GL coding, PO matching or system connector. Statement amounts on K-1s aren't read (see the K-1 spike).
 - **The day-first trap needs a disagreement to be caught.** Gemini got every UK date right by going on the address. No rule here checks date order.
