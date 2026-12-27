@@ -181,14 +181,22 @@ def _(
         tries: int = 3,
         max_bytes: int = 4_000_000,
         timeout: float = 60,
+        check: Callable[[bytes], bool] | None = None,
     ) -> bytes | None:
-        """fetch() for sources that don't change between runs (archives, old crawls). Keeps only 2xx answers."""
+        """fetch() for sources that don't change between runs (archives, old crawls).
+
+        Keeps only 2xx answers that pass `check`: a server can cut a body short and still say 200."""
         key = hashlib.sha1((url + repr(sorted((params or {}).items())) + repr(headers)).encode()).hexdigest()
         path = CACHE / key
         if path.exists():
             return path.read_bytes()
-        got = fetch(url, params, headers=headers, tries=tries, max_bytes=max_bytes, timeout=timeout)
-        if not 200 <= got.status < 300:
+        for _attempt in range(3):
+            got = fetch(url, params, headers=headers, tries=tries, max_bytes=max_bytes, timeout=timeout)
+            if not 200 <= got.status < 300:
+                return None
+            if check is None or check(got.body):
+                break
+        else:
             return None
         path.write_bytes(got.body)
         return got.body
@@ -296,8 +304,17 @@ def _(CC_CRAWLS, CC_INDEX, CUTOFF, cached, json, pd, re, time):
     _captures = []
     crawl_failures = []
     _index = {"url": "healthdata.gov/*", "output": "json"}
+
+    def _whole_jsonl(body: bytes) -> bool:
+        try:
+            return all(json.loads(line) is not None for line in body.decode().splitlines() if line)
+        except (ValueError, UnicodeDecodeError):
+            return False
+
     for _crawl in CC_CRAWLS:
-        _pages_raw = cached(f"{CC_INDEX}/{_crawl}-index", _index | {"showNumPages": "true"}, tries=6, timeout=150)
+        _pages_raw = cached(
+            f"{CC_INDEX}/{_crawl}-index", _index | {"showNumPages": "true"}, tries=6, timeout=150, check=_whole_jsonl
+        )
         if _pages_raw is None:
             crawl_failures.append(f"{_crawl}: page count")
             continue
@@ -308,7 +325,9 @@ def _(CC_CRAWLS, CC_INDEX, CUTOFF, cached, json, pd, re, time):
         for _round in range(4):
             _failed = []
             for _p in _todo:
-                _raw = cached(f"{CC_INDEX}/{_crawl}-index", _index | {"page": str(_p)}, tries=6, timeout=150)
+                _raw = cached(
+                    f"{CC_INDEX}/{_crawl}-index", _index | {"page": str(_p)}, tries=6, timeout=150, check=_whole_jsonl
+                )
                 if _raw is None:
                     _failed.append(_p)
                     continue
@@ -360,9 +379,20 @@ def _(CC_DATA, DATASET_CAP, cached, captures, gzip, json, norm, parallel, pd):
             return None
         return json.JSONDecoder().raw_decode(html, i + len('"coreView":'))[0]
 
+    def _whole_gzip(body: bytes) -> bool:
+        try:
+            return len(gzip.decompress(body)) > 0
+        except (OSError, EOFError):
+            return False
+
     def _page_record(cap: dict) -> dict:
         start, length = int(cap["offset"]), int(cap["length"])
-        raw = cached(f"{CC_DATA}/{cap['filename']}", headers={"Range": f"bytes={start}-{start + length - 1}"}, tries=5)
+        raw = cached(
+            f"{CC_DATA}/{cap['filename']}",
+            headers={"Range": f"bytes={start}-{start + length - 1}"},
+            tries=5,
+            check=_whole_gzip,
+        )
         out = {"hd_id": cap["page_id"], "cc_url": cap["url"], "cc_timestamp": cap["timestamp"], "read": False}
         if raw is None:
             return out
