@@ -102,7 +102,7 @@ checker run.
   Each report costs about $0.04 and 16 seconds to write, or $0.18 and 2 minutes with the checks.
   The person-hours go into the vendor check and the review, not the writing.
 - **Ideas tests.** 1 (verified): 24/24 quotes found. 2 (not already done): fails on 3/9 tasks in the
-  agent review, though the checker passed it 9/9. 3 to 7: the checker passed 43/45. 8 (specific): 6/9 tasks
+  agent review, though the checker passed it 9/9. 3 to 7: the checker passed 43/45 (with test 2 passing 9/9, tests 2 to 7 are 52/54, as in the table). 8 (specific): 6/9 tasks
   were not in the industry-only list (by the checker's comparison), and 6/9 by the agent review.
 
 ## What it doesn't show
