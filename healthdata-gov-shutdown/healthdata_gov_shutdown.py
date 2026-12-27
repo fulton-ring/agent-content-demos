@@ -273,7 +273,9 @@ def _(DATASET_CAP, LIL, cached, csv, io, json, norm, parallel, pd, re, zipfile):
     list_a["key"] = list_a["hd_id"].fillna(list_a["landing"])
     list_a = list_a.drop_duplicates("key")
     list_a["norm"] = list_a["title"].map(norm)
-    pd.crosstab(list_a_all["hosted"], list_a_all["kind"], margins=True)
+    _table = pd.crosstab(list_a_all["hosted"], list_a_all["kind"], margins=True)
+    print("List A, by landing page on healthdata.gov (rows) and kind:\n" + _table.to_string())
+    _table
     return list_a, list_a_all
 
 
@@ -340,6 +342,8 @@ def _(mo):
 def _(captures):
     _after = captures[~captures["before"]]
     switch = _after.groupby(_after["timestamp"].str[:8])["status"].value_counts().unstack(fill_value=0)
+    _before = captures[captures["before"] & captures["crawl"].eq("CC-MAIN-2026-51")]["status"].value_counts().to_dict()
+    print(f"December crawl before Dec 10, by status: {_before}\nOn or after Dec 10, by day and status:\n{switch}")
     switch
     return (switch,)
 
@@ -384,7 +388,9 @@ def _(CC_DATA, DATASET_CAP, cached, captures, gzip, json, norm, parallel, pd):
     list_b["norm"] = list_b["title"].map(norm)
     list_b["key"] = list_b["hd_id"]
     print(f"List B: {len(list_b):,} dataset pages read from Common Crawl ({_unread} could not be read)")
-    pd.crosstab(list_b["category"], list_b["asset_type"], margins=True).sort_values("All", ascending=False)
+    _table = pd.crosstab(list_b["category"], list_b["asset_type"], margins=True).sort_values("All", ascending=False)
+    print("List B, by category and asset type:\n" + _table.head(12).to_string())
+    _table
     return (list_b,)
 
 
@@ -415,6 +421,7 @@ def _(list_a, list_b, pd):
             "IDs in both lists",
         ],
     )
+    print(overlap.to_string())
     overlap
     return (overlap,)
 
@@ -548,7 +555,9 @@ def _(DATAGOV, datagov, fetch, fuzz, json, list_a, list_b, norm, parallel, pd, p
     _todo = matched.index[matched["match"] == "none"].tolist()
     matched["elsewhere_org"] = ""
     matched.loc[_todo, "elsewhere_org"] = parallel(_elsewhere, matched.loc[_todo, "title"].tolist())
-    pd.crosstab(matched["list"], matched["match"], margins=True)
+    _table = pd.crosstab(matched["list"], matched["match"], margins=True)
+    print(_table.to_string())
+    _table
     return (matched,)
 
 
@@ -558,7 +567,10 @@ def _(mo):
     ## 4. Do the links work, and is there an API?
 
     For each dataset Data.gov matched, we request up to three of the record's resource links (the download URL, or
-    the access URL when there is none) and call the dataset reachable if any answers below 400. A link counts as an
+    the access URL when there is none). Each answer falls in one of four groups: **works** (2xx or 3xx), **blocked**
+    (403, 401, 429, or a 202 bot-check page: the server refused a script, which says nothing about whether a person
+    gets through), **dead** (404 or 410), or **error** (anything else, or no answer). A dataset takes the best group
+    among its links. A link counts as an
     **API** if it is a queryable endpoint rather than a file: a Socrata `/resource/` or `/api/` address, an `api.`
     host, or a distribution whose format says API. That is the replacement a script would need.
 
@@ -581,30 +593,42 @@ def _(fetch, list_b, matched, parallel, pd, re):
                 out.append((url, bool(_api.search(url)) or "api" in fmt))
         return out[:3]
 
+    _rank = ["works", "blocked", "dead", "error", "no link"]
+
+    def _outcome(status: int) -> str:
+        if status in (202, 401, 403, 429):
+            return "blocked"
+        if 200 <= status < 400:
+            return "works"
+        return "dead" if status in (404, 410) else "error"
+
     def _check(dists: object) -> dict:
         links = _links(dists)
-        answers = [(fetch(u, max_bytes=65_536, tries=2).status, is_api) for u, is_api in links]
+        answers = [(_outcome(fetch(u, max_bytes=65_536, tries=2).status), is_api) for u, is_api in links]
         return {
             "links": len(links),
-            "link_ok": any(0 < s < 400 for s, _ in answers),
+            "link": min((o for o, _ in answers), key=_rank.index, default="no link"),
             "api_listed": any(a for _, a in links),
-            "api_ok": any(0 < s < 400 and a for s, a in answers),
+            "api_works": any(o == "works" and a for o, a in answers),
         }
 
     _hit = matched["match"] != "none"
     _checks = parallel(_check, matched.loc[_hit, "dg_distributions"].tolist())
     links = matched.copy()
-    for _col in ("links", "link_ok", "api_listed", "api_ok"):
-        links[_col] = False if _col != "links" else 0
+    for _col, _empty in (("links", 0), ("link", "no record"), ("api_listed", False), ("api_works", False)):
+        links[_col] = _empty
         links.loc[_hit, _col] = [c[_col] for c in _checks]
 
     _href = list_b[(list_b["asset_type"] == "href") & (list_b["external_url"].str.startswith("http"))]
     _ext = parallel(lambda u: fetch(u, max_bytes=65_536, tries=2).status, _href["external_url"].tolist())
     href_check = pd.DataFrame({"hd_id": _href["hd_id"], "external_url": _href["external_url"], "status": _ext})
-    print(
-        f"link-only assets in List B: {len(href_check)}; external address still answers: "
-        f"{int(((href_check['status'] > 0) & (href_check['status'] < 400)).sum())}"
-    )
+    href_check["outcome"] = href_check["status"].map(_outcome)
+    href_check["host"] = href_check["external_url"].str.extract(r"https?://([^/]+)")[0]
+    print(f"link-only assets in List B: {len(href_check)}; external: {href_check['outcome'].value_counts().to_dict()}")
+    _top = href_check["host"].value_counts().index[:10]
+    _table = pd.crosstab(href_check["host"], href_check["outcome"], margins=True).loc[[*_top, "All"]]
+    print("External targets of link-only records, top hosts:\n" + _table.to_string())
+    _table
     return href_check, links
 
 
@@ -646,8 +670,8 @@ def _(
     _lil_files = dict(zip(list_a["key"], list_a["lil_files"], strict=False))
     history["lil_copy"] = history["key"].map(_lil_files).fillna(0).astype(int) > 0
     history["cc_data_copy"] = history["hd_id"].isin(_cc_data)
-    _ext_ok = (href_check["status"] > 0) & (href_check["status"] < 400)
-    history["external_ok"] = history["hd_id"].isin(set(href_check.loc[_ext_ok, "hd_id"]))
+    history["external"] = history["hd_id"].map(dict(zip(href_check["hd_id"], href_check["outcome"], strict=False)))
+    history["external"] = history["external"].fillna("")
 
     _tables = sorted(
         set(list_a.loc[list_a["kind"] == "data", "hd_id"].dropna())
@@ -687,31 +711,34 @@ def _(href_check, history, old_summary, pd, wayback):
     def _summary(df: pd.DataFrame) -> dict[str, str]:
         n = len(df)
         hit = df["match"] != "none"
+        ext = df["external"].isin(["works", "blocked"])
+        nowhere = ~hit & (df["elsewhere_org"] == "") & ~df["lil_copy"] & ~df["cc_data_copy"] & ~ext
         return {
             "datasets": f"{n:,}",
             "Data.gov HHS record": _pct(int(hit.sum()), n),
             "  exact title": _pct(int((df["match"] == "exact").sum()), n),
+            "  a resource link works": _pct(int((df["link"] == "works").sum()), n),
+            "  links only blocked our script": _pct(int((df["link"] == "blocked").sum()), n),
+            "  an API link is listed": _pct(int(df["api_listed"].sum()), n),
+            "  an API link works": _pct(int(df["api_works"].sum()), n),
             "no HHS record, copy on another Data.gov publisher": _pct(int((df["elsewhere_org"] != "").sum()), n),
-            "a resource link works": _pct(int(df["link_ok"].sum()), n),
-            "an API link is listed": _pct(int(df["api_listed"].sum()), n),
-            "an API link answers": _pct(int(df["api_ok"].sum()), n),
-            "Harvard LIL file copy": _pct(int(df["lil_copy"].sum()), n),
+            "Harvard LIL file copy (early 2025)": _pct(int(df["lil_copy"].sum()), n),
             "Common Crawl data copy": _pct(int(df["cc_data_copy"].sum()), n),
-            "link-only record whose external target answers": _pct(int(df["external_ok"].sum()), n),
-            "none of the above": _pct(
-                int(
-                    (
-                        ~hit & ~df["lil_copy"] & ~df["cc_data_copy"] & ~df["external_ok"] & (df["elsewhere_org"] == "")
-                    ).sum()
-                ),
-                n,
-            ),
+            "link-only record, external target works": _pct(int((df["external"] == "works").sum()), n),
+            "link-only record, external target blocked our script": _pct(int((df["external"] == "blocked").sum()), n),
+            "found nowhere we looked": _pct(int(nowhere.sum()), n),
         }
 
     results = pd.DataFrame({name: _summary(g) for name, g in history.groupby("list")})
     _kinds = {f"{name} / {kind}": _summary(g) for (name, kind), g in history.groupby(["list", "kind"])}
     results_by_kind = pd.DataFrame(_kinds).T[
-        ["datasets", "Data.gov HHS record", "a resource link works", "an API link answers", "Harvard LIL file copy"]
+        [
+            "datasets",
+            "Data.gov HHS record",
+            "  a resource link works",
+            "Harvard LIL file copy (early 2025)",
+            "found nowhere we looked",
+        ]
     ]
     _w = list(wayback.values())
     wayback_summary = {
@@ -720,7 +747,6 @@ def _(href_check, history, old_summary, pd, wayback):
         "no copy": sum(v == "none" for v in _w),
         "no answer": sum(v == "no answer" for v in _w),
     }
-    _ok = ((href_check["status"] > 0) & (href_check["status"] < 400)).sum()
     print("=== HEADLINE ===")
     print(results.to_string())
     print("\n=== BY KIND ===")
@@ -728,7 +754,7 @@ def _(href_check, history, old_summary, pd, wayback):
     print("\n=== OLD ADDRESSES ===")
     print(old_summary.to_string(index=False))
     print("\n=== WAYBACK SAMPLE ===", wayback_summary)
-    print(f"=== LINK-ONLY (href) ASSETS: external address answers for {_ok} of {len(href_check)}")
+    print("=== LINK-ONLY (href) ASSETS: external address", href_check["outcome"].value_counts().to_dict())
     results
     return results, results_by_kind, wayback_summary
 
@@ -746,7 +772,8 @@ def _(mo):
 
     Title matching can miss a dataset that Data.gov renamed. `hand_check.csv` holds a seeded sample of datasets
     the matcher found no HHS record for, each searched by hand on Data.gov with shorter keywords, the publisher's own
-    site, and the agency name. The `found` column says whether a current record or copy turned up and where.
+    site, and the agency name. `found` is `yes` (an HHS record under another title), `elsewhere` (another
+    publisher's record on Data.gov) or `no`.
     """)
     return
 
@@ -760,8 +787,7 @@ def _(Counter, OUT, SEED, history, pd):
     _sample.to_csv(OUT / "hand_check_sample.csv", index=False)
     _sheet = _Path(__file__).parent / "hand_check.csv"
     hand = pd.read_csv(_sheet) if _sheet.exists() else pd.DataFrame(columns=["key", "found", "where"])
-    _counts = Counter(hand["found"].astype(str))
-    print(f"hand check: {len(hand)} checked; found by hand: {_counts.get('yes', 0)}; not found: {_counts.get('no', 0)}")
+    print(f"hand check of {len(hand)} misses:", dict(Counter(hand["found"].astype(str))))
     hand
     return (hand,)
 
@@ -780,7 +806,7 @@ def _(
 ):
     _cols = [
         "list", "key", "hd_id", "title", "kind", "match", "score", "dg_slug", "dg_title", "elsewhere_org",
-        "links", "link_ok", "api_listed", "api_ok", "lil_copy", "cc_data_copy", "external_ok", "wayback",
+        "links", "link", "api_listed", "api_works", "lil_copy", "cc_data_copy", "external", "wayback",
     ]  # fmt: skip
     history[_cols].to_csv(OUT / "datasets.csv", index=False)
     old_urls.to_csv(OUT / "old_urls.csv", index=False)
