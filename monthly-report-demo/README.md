@@ -23,7 +23,7 @@ financial package.
 | Time per report | 100 s (78 s of it waiting on the FMCSA API) | 20 s |
 
 Numbers are from the run in `output/*-results.json` and `output/*-run.txt`, made from a clean clone with
-`./run.sh`. Model: `anthropic/claude-sonnet-5.6` through OpenRouter. The whole spike spent under $0.25 of the $5 budget.
+`./run.sh`. Model: `anthropic/claude-sonnet-5.6` through OpenRouter. The whole spike spent under $0.25 of the $5 budget. A re-run overwrites those files; cost and time shift by a few percent and the FMCSA API time varies (a re-run took 54 s, not 100 s), but the checked figures and flags are the same.
 
 ![Carrier report](screenshots/carrier-report.png)
 
