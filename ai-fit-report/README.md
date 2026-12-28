@@ -56,7 +56,7 @@ are kept out of the reports and the review file.
 
 | | Distributor | CPA firm | Property manager |
 |---|---|---|---|
-| Pages read | 3/4 (main site blocked) | 4/4 | 4/4 |
+| Pages read | 2 to 3/4 (main site blocked, varies by run) | 4/4 | 4/4 |
 | Quotes found on the cited page | 7/7 | 8/8 | 9/9 |
 | Task quotes that come from the job post | 5/5 | 3/5 | 5/6 |
 | Claims the checker marks supported / assumption / unsupported | 15 / 13 / 4 | 17 / 13 / 3 | 18 / 14 / 1 |
