@@ -129,7 +129,7 @@ Spike spend on OpenRouter: about $1.40 for the first version, plus about $1.30 f
 - **Format and build cost.** A one-page Markdown report. Each costs about $0.04 and 16 seconds to write,
   or $0.26 to $0.40 with the checks and vendor lookup. The person-hours go into the review.
 - **Ideas tests.** 1 (verified): 24/24 quotes found. 2 (not already done): fails on 3/9 tasks in the
-  agent review, though the checker passed it 9/9; the vendor check flags the same 3. 3 to 7: the checker passed 43/45 (with test 2 passing 9/9, tests 2 to 7 are 52/54, as in the table). 8 (specific): 6/9 tasks
+  agent review, though the checker passed it 9/9; the vendor check flags the same 3. 3 to 7: the checker passed 43/45; with test 2's 9/9, tests 2 to 7 total 52/54, as in the table. 8 (specific): 6/9 tasks
   were not in the industry-only list (by the checker's comparison), and 6/9 by the agent review.
 
 ## What it doesn't show
