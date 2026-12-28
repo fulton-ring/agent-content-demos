@@ -19,7 +19,9 @@ You need [uv](https://docs.astral.sh/uv/) and network access. The run took 68 mi
 downloads already cached, and about 100 minutes from scratch. Common Crawl's index server often answers 502 or 504;
 the notebook retries each index page in up to four rounds, and the archived pages and archive metadata are cached
 in `cache/` so a stopped run resumes. Requests are polite: 6 workers, a 0.5 s pause after each request, at most 3
-tries. To read the walkthrough with its tables, run `uv run marimo edit healthdata_gov_shutdown.py`.
+tries. `HD_DATASET_CAP` does not cap the Common Crawl index step, so even a capped cold run can take 10 to 20 minutes
+or more when that server fails; set `HD_OUT_DIR` to another folder so a quick try doesn't overwrite the committed
+`outputs/last-run.txt`. To read the walkthrough with its tables, run `uv run marimo edit healthdata_gov_shutdown.py`.
 
 Settings come from environment variables: `HD_WORKERS` (6, at most 8), `HD_DELAY` (0.5 s, at least 0.2),
 `HD_SEED` (376), `HD_WAYBACK_SAMPLE` (60), `HD_DATASET_CAP` (for a quick try, for example `HD_DATASET_CAP=40`),
@@ -64,7 +66,7 @@ from December 11 every capture was a 404 except the new home page. Data.gov's HH
 | ... it lists an API that works | 1 (0%) | 220 (7%) |
 | no HHS record, but another Data.gov publisher has it | 1 | 136 (4%) |
 | Harvard LIL file copy (early 2025) | 925 (100%) | 53 (2%) |
-| link-only record whose external target works | – | 1,386 (44%) |
+| link-only record whose external target works (of the 3,101 with an external address) | – | 1,386 (44%) |
 | link-only record whose target blocked our script (403 or 202) | – | 1,592 (50%) |
 | found nowhere we looked | 1 | 117 (4%) |
 
@@ -75,7 +77,7 @@ By kind, from the same run:
   it has to switch to a file download. Documents and pages fared worse (12 of 70, 63 of 282 with a record).
   Harvard LIL holds an early-2025 copy of all but one of the 926.
 - **The tables HealthData.gov served itself in late 2026 (List B `dataset` and `file`):** 0 of 63 have a Data.gov
-  record. They are mostly the frozen COVID-19 sets HHS said would go to its archives: hospital capacity by state
+  record (by title match; we didn't hand-search them). They are mostly the frozen COVID-19 sets HHS said would go to its archives: hospital capacity by state
   (RAW and time series), the HHS COVID-19 monthly outcome and small-area surveys, state profile reports, school
   learning modalities, plus ACF child-maltreatment tables and HHS budget operating plans. Harvard LIL has an
   early-2025 copy of 50 of them; 13 (FY2024 to FY2026 operating plans, the HHS metadata standard, "COVID-19
