@@ -1,0 +1,45 @@
+{
+ "output": {
+  "checks": [
+   "`./run.sh` runs the work from a clean checkout in about 4 minutes at $0; every number in the report comes from that clean run.",
+   "Checked each fiscal year against EPA's annual reports: 15,467 requests reported to DOJ are in no log (FY2014, 2017, 2018, 2024, 2025 listed as incomplete); the other years are within 2% of the reported count (FY2022 is 0.5% over).",
+   "Compared against printed totals: 8 of 10 match exactly. FY2022 prints 6,677 and holds 6,666 dated rows; FY2026 Q4 prints 1,868 and holds 1,867 IDs and dates. The report says both gaps are in EPA's own totals.",
+   "Hand check of the new layouts (FY2019, FY2020 and FY2024 Q2 onward; 10 random rows each, 120 rows), with readers working from rendered pages without seeing the output: 719 of 720 fields right. The key is fingerprinted in `answer_key_full_run.csv`.",
+   "The first hand-check comparison scored 717/720 and found one real bug (the page title \"3rd Quarter 2025 FOIA Log\" had leaked into 159 IDs and names), which is now fixed."
+  ],
+  "clean_rerun": true,
+  "unchecked": [
+   "Organizations outside the top 200 are normalized but not crosswalked.",
+   "Renames and acquisitions are deliberately not merged.",
+   "Topics aren't classified."
+  ],
+  "failures": [
+   "Incomplete years: 15,467 requests reported to DOJ are in no log (FY2014: 10,470, no log; FY2017: 2,361; FY2018: 1,364; FY2024: 772; FY2025: 500).",
+   "1,600 of the 1,759 review rows are FY2019 dates that EPA's PDF prints as `#########`.",
+   "Printed totals did not match in 2 of 10 cases (FY2022 and FY2026 Q4).",
+   "Notebook 2's parser found 0 rows in FY2009-12 because their header labels are centred; fixed.",
+   "Notebook 2's parser misread dates in FY2017 and FY2019 and missed IDs that wrap across 2-3 lines (FY2019, FY2020, FY2022); fixed.",
+   "The first hand check (717/720) found that the page title \"3rd Quarter 2025 FOIA Log\" had leaked into 159 IDs and names; fixed.",
+   "A \"centre-aligned\" mode for FY2020 was dropped because FY2020 is bottom-aligned.",
+   "FY2020 long descriptions overprint the next row in the PDF itself, so those descriptions are garbled at the source.",
+   "rapidfuzz `token_set_ratio` proposed every \"X environmental\" pair as a merge; the notebook now uses plain `ratio` plus a prefix rule.",
+   "Notebook 1's regex missed FY2022's printed total because it is split over two lines; fixed."
+  ]
+ },
+ "usd": 0.021894,
+ "seconds": 10.186285495758057,
+ "errors": [],
+ "stops": [
+  "end_turn"
+ ],
+ "tokens": [
+  {
+   "in": 2212,
+   "out": 1747,
+   "thinking": 783
+  }
+ ],
+ "providers": [
+  "Google"
+ ]
+}

@@ -1,0 +1,41 @@
+{
+ "output": {
+  "checks": [
+   "Reported numbers come from a clean-checkout run (about 12 minutes from a clean checkout)."
+  ],
+  "clean_rerun": true,
+  "unchecked": [
+   "vgi-mvt itself was not used because it couldn't be installed; its raw/clip/merge modes were reproduced with `pmtiles` + `mapbox-vector-tile`, and the reproduced merge doesn't glue id-less pieces.",
+   "The optional agent step was skipped.",
+   "HIFLD Next has no substations layer, so the substation question was replaced with power plants."
+  ],
+  "failures": [
+   "vgi-mvt couldn't be installed: its worker installs from GitHub, which the sandbox policy blocked.",
+   "Raw tiles at the top zoom were within 1% on only 7/21 questions, all proximity, and 0/14 totals.",
+   "Two zooms down only 10/21 were within 1%, and four zooms down 6/21.",
+   "Errors on the 13 numeric totals ranged from −99.9% to +640.6% raw (median +7.8%), −8.5% to 0.0% merged, and −97.6% to 0.0% merged four zooms down.",
+   "Raw tiles overcount points by about 7% (buffer copies) and 345 kV lines by 44%, and Texas counties come back as 1,881 rows for 254.",
+   "Two zooms down, point counts are short by 80–95% (`--drop-densest-as-needed`).",
+   "For attribute counts, GeoParquet reads only 0.04–0.09 MB against 1.2–9.0 MB of tiles.",
+   "Tiles were slower: 0.33 s vs 0.19 s for proximity and 38.7 s vs 0.31 s for totals.",
+   "Tile feature ids match neither OBJECTID nor GeoParquet row order on 7/7 layers; the id is a build number, not stable across versions.",
+   "One miss at the top zoom, merged: the largest territory's area (−8.5%).",
+   "254/2,931 territory polygons in the GeoParquet are invalid; WAPA's area is 1,829,047 km² by `ST_Area` but 1,516,903 km² after `ST_MakeValid`.",
+   "803 transmission lines (2–71 m long) are missing from the tiles even at the top zoom.",
+   "The two files of the same version have different columns (hospital tiles `ID` vs GeoParquet `source_ID`; three fire-station columns missing from the tiles)."
+  ]
+ },
+ "usd": 0.01598,
+ "seconds": 7.979990243911743,
+ "errors": [],
+ "stops": [
+  "end_turn"
+ ],
+ "tokens": [
+  {
+   "in": 2060,
+   "out": 1186,
+   "thinking": 398
+  }
+ ]
+}

@@ -1,0 +1,42 @@
+{
+ "output": {
+  "checks": [
+   "Ran the work from a clean checkout; the reported numbers are from that clean-checkout run."
+  ],
+  "clean_rerun": true,
+  "unchecked": [
+   "vgi-mvt was not used because it couldn't be installed; its raw/clip/merge modes were reproduced with `pmtiles` + `mapbox-vector-tile`, and that merge doesn't glue id-less pieces.",
+   "The optional agent step was skipped.",
+   "HIFLD Next has no substations layer, so the substation question was replaced with power plants."
+  ],
+  "failures": [
+   "vgi-mvt couldn't be installed: its worker installs from GitHub, which the sandbox policy blocked.",
+   "Read raw at the top zoom, only 7/21 questions were within 1% (all proximity, 0/14 totals), with errors on numeric totals from −99.9% to +640.6% (median +7.8%).",
+   "Lower zooms did worse: 10/21 within 1% two zooms down and 6/21 four zooms down; merged totals four zooms down ranged from −97.6% to 0.0%.",
+   "Raw tiles overcount points by about 7% (buffer copies) and 345 kV lines by 44%, and return 1,881 rows for 254 Texas counties.",
+   "Two zooms down, point counts are short by 80–95% (`--drop-densest-as-needed`).",
+   "For attribute counts, GeoParquet reads only 0.04–0.09 MB against 1.2–9.0 MB of tiles.",
+   "Tiles were slower: 0.33 s vs 0.19 s for proximity and 38.7 s vs 0.31 s for totals (tile side uses a pure-Python decoder).",
+   "On 7/7 layers the tile feature id matches neither OBJECTID nor the GeoParquet row order; it is a build number, not stable across versions.",
+   "One miss at the top zoom, merged: the largest territory's area (−8.5%). 254/2,931 territory polygons in the GeoParquet are invalid, and WAPA's area differs between `ST_Area` and after `ST_MakeValid`.",
+   "803 transmission lines (2–71 m long) are missing from the tiles even at the top zoom.",
+   "The two files of the same version have different columns (hospital tiles `ID` vs GeoParquet `source_ID`; three fire-station columns missing from the tiles)."
+  ]
+ },
+ "usd": 0.01451,
+ "seconds": 6.476311206817627,
+ "errors": [],
+ "stops": [
+  "end_turn"
+ ],
+ "tokens": [
+  {
+   "in": 2060,
+   "out": 1039,
+   "thinking": 277
+  }
+ ],
+ "providers": [
+  "Anthropic"
+ ]
+}

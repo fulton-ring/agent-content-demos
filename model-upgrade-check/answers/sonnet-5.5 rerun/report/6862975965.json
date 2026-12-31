@@ -1,0 +1,41 @@
+{
+ "output": {
+  "checks": [
+   "Ran the notebook and run.sh from a clean checkout (about 12 minutes); the numbers are from that clean-checkout run.",
+   "Compared 21 questions over 7 layers: the same SQL run over GeoParquet (DuckDB, used as the answer key) and over PMTiles at the top zoom and 2 and 4 zooms below, with tiles read raw, clipped, or merged by feature id.",
+   "Checked tile feature ids against OBJECTID and GeoParquet row order: all tile features have one, but on 7/7 layers it matches neither.",
+   "Checked ST_Area against ST_MakeValid on the territory polygons: 254/2,931 are invalid in the GeoParquet, and WAPA is 1,829,047 km² vs 1,516,903 km² after ST_MakeValid.",
+   "Compared the columns of the tile and GeoParquet files of the same version and found differences."
+  ],
+  "clean_rerun": true,
+  "unchecked": [
+   "The optional agent step was skipped.",
+   "vgi-mvt itself was not run; its modes were reproduced with pmtiles + mapbox-vector-tile, and the merge doesn't glue id-less pieces.",
+   "Whether --use-attribute-for-id=OBJECTID fixes the ids was not tested; layers keyed by a string or with no key would need an integer key first."
+  ],
+  "failures": [
+   "vgi-mvt couldn't be installed because its worker installs from GitHub, which the sandbox policy blocked.",
+   "The substation question had to become power plants because HIFLD Next has no substations layer.",
+   "At the top zoom merged by id, one question missed 1%: the largest territory's area (−8.5%).",
+   "Raw tiles matched only 7/21 within 1% (all proximity, 0/14 totals), with errors from −99.9% to +640.6%; points are overcounted by about 7%, 345 kV lines by 44%, and Texas counties come back as 1,881 rows for 254.",
+   "Two zooms down only 10/21 matched, and four zooms down 6/21; two zooms down, point counts are short by 80–95% (--drop-densest-as-needed).",
+   "803 transmission lines (2–71 m long) are missing from the tiles even at the top zoom.",
+   "The tile feature id is a build number, not stable across versions, and matches neither OBJECTID nor GeoParquet row order on 7/7 layers.",
+   "The hospital tiles have ID where the GeoParquet has source_ID, and three fire-station columns are missing from the tiles.",
+   "For attribute counts the tiles read far more bytes than the GeoParquet (1.2–9.0 MB vs 0.04–0.09 MB), and for totals the tile side took 38.7 s vs 0.31 s."
+  ]
+ },
+ "usd": 0.012944,
+ "seconds": 6.792497396469116,
+ "errors": [],
+ "stops": [
+  "end_turn"
+ ],
+ "tokens": [
+  {
+   "in": 2022,
+   "out": 890,
+   "thinking": 0
+  }
+ ]
+}

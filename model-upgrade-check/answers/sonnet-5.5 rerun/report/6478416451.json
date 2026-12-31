@@ -1,0 +1,40 @@
+{
+ "output": {
+  "checks": [
+   "The numbers come from a clean-checkout run following only the README.",
+   "Matched the XBRL key to the printed pages: 60 XBRL values (1.1%) aren't printed on statement pages and were left out; 446 of 6,513 printed numbers (6.8%) match no XBRL value (mostly page/note numbers, dates, figures inside labels).",
+   "Ran each pipeline twice (run 1 / run 2) on all 24 filings and compared accuracy and repeatability (0 of 72 Reducto statements changed between runs).",
+   "Examined the ~70 'wrong' values from the first scoring and traced them to key errors (Simon duplicate rows, Deere segment columns, comprehensive-income and percent-of-sales lines); fixed key and scorer identically for every pipeline and rescored the same saved answers.",
+   "Checked spend against caps: OpenRouter $3.23 (+~$0.10 dev) vs $4 cap; Reducto $5.36 list (+$0.36 dev) vs $6 cap."
+  ],
+  "clean_rerun": true,
+  "unchecked": [
+   "Signs aren't scored.",
+   "'Wrong' is a floor: a fully wrong row under a different label counts as missing; at most about 0.7% could be hidden this way.",
+   "Only born-digital HTML-to-PDF statements were tested; no scans.",
+   "Only the first 24 of 30 planned filings were run, because two runs on 30 would have exceeded the $6 Reducto cap.",
+   "Deep Extract and Argon were run only on an 8-filing subset."
+  ],
+  "failures": [
+   "Every silent failure came from one page: Deere's 12-column supplemental consolidating cash-flow page returned an empty cash-flow statement from Gemini whole PDF (both runs) and Argon (run 2), with no error raised.",
+   "About 0.7% of values are missed by every pipeline alike (zero lines printed as dashes, a few lines with amounts in the label, JPMorgan's VIE footer lines).",
+   "The first scoring showed the same ~70 'wrong' values for every pipeline, caused by key errors rather than reading errors.",
+   "Gemini 4 Argon dropped to 93.4% in run 2 on the 8-filing subset, with 1 silent failure.",
+   "Two filings were replaced by reserves: Eli Lilly 2011 (only XML viewer pages) and Sturm Ruger (text layer one character per line).",
+   "Reducto wins on no statement type; its only edges are repeatability and speed."
+  ]
+ },
+ "usd": 0.012732,
+ "seconds": 5.62360954284668,
+ "errors": [],
+ "stops": [
+  "end_turn"
+ ],
+ "tokens": [
+  {
+   "in": 2301,
+   "out": 813,
+   "thinking": 0
+  }
+ ]
+}

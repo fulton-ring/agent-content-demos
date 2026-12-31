@@ -1,0 +1,38 @@
+{
+ "output": {
+  "checks": [
+   "Clean run from a fresh clone, 12 min, $1.61, producing the reported table",
+   "Each of the 60 known-answer questions had its answer looked up from the publisher's own API, with the exact call recorded in `how_found`",
+   "Scored the answers for correctness against the known answers (HIFLD 100%, MoSPI 100%, Urban 92.5%)",
+   "Measured the first-request token count (fixed cost per step) per server: 17,023 on HIFLD, about 5,000 on the other two",
+   "Tested the client-side HIFLD change that hides the map-widget tools: fixed tokens fell from 17,023 to 6,886, cost per answer fell 37%, still 100% correct"
+  ],
+  "clean_rerun": true,
+  "unchecked": [
+   "Could not open links the agent built to MoSPI's API host from the environment (TLS legacy renegotiation), so the headline column is 'link from tools'",
+   "The change to HIFLD was done on the client side only; the production server was left alone",
+   "Accuracy cannot be separated between servers because the questions were easy for this model",
+   "Questions differ by server, and only one client and one model were used (limits listed in the README)"
+  ],
+  "failures": [
+   "The first full run crashed in scoring after its model calls because an agent cited a malformed URL, and that run's usage was lost",
+   "MoSPI's API host needs TLS legacy renegotiation, so the environment can't open links the agent built to it",
+   "3 misses out of 120 answers, all on Urban EDP (92.5% correct)",
+   "Verdict: the idea fails on cost, since cost per correct answer differs only 2.3x, not an order of magnitude (1.5x with the change)",
+   "No MoSPI answer came with a link a reader could check (link from tools 0%)"
+  ]
+ },
+ "usd": 0.009518,
+ "seconds": 4.811596870422363,
+ "errors": [],
+ "stops": [
+  "end_turn"
+ ],
+ "tokens": [
+  {
+   "in": 1944,
+   "out": 563,
+   "thinking": 0
+  }
+ ]
+}

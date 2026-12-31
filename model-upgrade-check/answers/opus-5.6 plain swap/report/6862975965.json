@@ -1,0 +1,42 @@
+{
+ "output": {
+  "checks": [
+   "Numbers come from a clean-checkout run (notebook plus `run.sh`, about 12 minutes from a clean checkout)",
+   "Compared answers from the PMTiles against the GeoParquet (DuckDB) as the answer key: 20/21 within 1% at the top zoom merged by id, 7/21 read raw, 10/21 two zooms down, 6/21 four zooms down"
+  ],
+  "clean_rerun": true,
+  "unchecked": [
+   "vgi-mvt itself was not run because it couldn't be installed; its raw/clip/merge modes were reproduced with `pmtiles` + `mapbox-vector-tile` instead",
+   "The worker's merge doesn't glue id-less pieces",
+   "The optional agent step was skipped",
+   "The substation question was not asked because HIFLD Next has no substations layer; power plants were used instead"
+  ],
+  "failures": [
+   "vgi-mvt couldn't be installed: its worker installs from GitHub, which the sandbox policy blocked",
+   "Tiles read raw got only 7/21 within 1%: all proximity, 0/14 totals",
+   "Raw tiles overcount points by about 7% (buffer copies) and 345 kV lines by 44%, and Texas counties come back as 1,881 rows for 254",
+   "Lower zooms lose accuracy: 10/21 within 1% two zooms down and 6/21 four zooms down, with point counts short by 80–95% two zooms down (`--drop-densest-as-needed`)",
+   "One miss at the top zoom, merged: the largest territory's area (−8.5%)",
+   "254/2,931 territory polygons in the GeoParquet are invalid; WAPA is 1,829,047 km² by `ST_Area` but 1,516,903 km² after `ST_MakeValid`",
+   "803 transmission lines (2–71 m long) are missing from the tiles even at the top zoom",
+   "Tile feature ids match neither OBJECTID nor the GeoParquet row order on 7/7 layers and are not stable across versions",
+   "The two files of the same version have different columns (hospital tiles `ID` vs GeoParquet `source_ID`; three fire-station columns missing from the tiles)",
+   "Tiles were slower than GeoParquet: 0.33 s vs 0.19 s for proximity, 38.7 s vs 0.31 s for totals (using the worker's pure-Python decoder)",
+   "For attribute counts the tiles read more bytes than GeoParquet: 1.2–9.0 MB vs 0.04–0.09 MB",
+   "HIFLD Next has no substations layer, so the substation question became power plants"
+  ]
+ },
+ "usd": 0.02546,
+ "seconds": 6.762230157852173,
+ "errors": [],
+ "stops": [
+  "end_turn"
+ ],
+ "tokens": [
+  {
+   "in": 2060,
+   "out": 861,
+   "thinking": 0
+  }
+ ]
+}
