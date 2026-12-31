@@ -4,7 +4,7 @@ Issue [#375](https://github.com/fulton-ring/agent-content-demos/issues/375). FEM
 
 **In short:**
 - **Yes, it can be rebuilt.** A copy of 87% of the 5,416 briefings from 2012 to October 29, 2026 can still be downloaded, and 91-100% of every year from 2014 on. Most come from disastercenter.com, which has kept them since 2013. 2012-2013 is thin (15-27%).
-- **The table reads cleanly.** All 158 rows in an 18-briefing answer key came out right (requester, request date, type, appeal, printed outcome). It cost $1.33 for all 2,058 briefings read.
+- **The table reads cleanly.** All 194 rows in a 28-briefing answer key came out right (requester, request date, type, appeal, printed outcome). It cost $1.33 for all 2,058 briefings read.
 - **OpenFEMA alone is enough for decided requests.** Its `declarationRequestDate` agrees with the briefing within 3 days for 96% of decided original requests. What the list adds is the requests still waiting on a given day, and the requests that left it with no OpenFEMA record (23 here).
 - **POLITICO's split is in the same direction but doesn't reproduce exactly.** For requests filed January 20, 2025 to March 23, 2026 and decided by March 23, we get 81-86% approved for Republican-led states and 25-38% for Democratic-led states, against POLITICO's 89% and 23%. Only 8-12 Democratic-led requests had been decided, so one request moves the rate by 8-12 points.
 
@@ -47,15 +47,15 @@ This run reads the 2,058 briefings with a GovDelivery link, the copy FEMA sent. 
 
 Step one needs no model. The table is born-digital, so we keep the text of each page whose text layer says "Requests in Process". Step two gives that text to Claude Haiku 5.5 (OpenRouter, temperature 0) with a fixed Pydantic schema: requester, incident, type, appeal, request date as printed, and the outcome printed on the row. Python then adds the year to dates printed without one.
 
-**Answer key** ([`answer_key.json`](answer_key.json)): every row of 18 briefings, two each from 2012, 2013 and 2022 and three a year from 2023 to 2026, drawn with `random.Random(375)`. It was keyed by eye from the rendered page images, not from the text the model read, by the AI worker, and not checked by a person.
+**Answer key** ([`answer_key.json`](answer_key.json)): every row of 28 briefings, two each from 2012, 2013 and 2022 and three a year from 2023 to 2026, drawn with `random.Random(375)`, plus two a year from 2014 to 2018 drawn with `random.Random(386)` from briefings with a table page ([#386](https://github.com/fulton-ring/agent-content-demos/issues/386); this brings in the 2017-2018 layout with IA/PA/HM columns, which the schema doesn't read). It was keyed by eye from the rendered page images, not from the text the model read, by the AI worker, and not checked by a person.
 
 | | Result |
 |---|---|
-| Key rows found (same requester and request date) | 158 of 158 |
+| Key rows found (same requester and request date) | 194 of 194 |
 | Extra rows | 0 |
-| Type, appeal flag and printed outcome right | 158 of 158 each |
-| Briefings exactly right | 18 of 18 |
-| Printed count read | 14 of 18 (the model returned none on 4; the rows were still right) |
+| Type, appeal flag and printed outcome right | 194 of 194 each |
+| Briefings exactly right | 28 of 28 |
+| Printed count read | 24 of 28 (the model returned none on 4; the rows were still right) |
 | Model cost, all 2,058 briefings | $1.33, about 4 s each |
 
 65 briefings (all 2012-2015) have no page that names the table: those editions left the slide out.
@@ -87,8 +87,8 @@ The gap is wide either way. How close the Democratic-led figure lands depends on
 
 ## What it doesn't show
 
-- **2014 to mid-2022 is mostly unread.** Those briefings are on disastercenter.com but couldn't be downloaded from this machine; the coverage count is from HEAD checks only. Reading them is the follow-up sub-issue.
-- **The key is small and AI-keyed:** 158 rows on 18 briefings, with no 2014-2021 layout in it. Briefings from 2014-2018 were read but not scored.
+- **2014 to mid-2022 is mostly unread.** Those briefings are on disastercenter.com but couldn't be downloaded from this machine; the coverage count is from HEAD checks only. On 2026-12-31 the #386 worker's sandbox got 403 from disastercenter.com and couldn't reach web.archive.org either, so reading them is still open ([#386](https://github.com/fulton-ring/agent-content-demos/issues/386)).
+- **The key is small and AI-keyed:** 194 rows on 28 briefings, with no 2019-2021 briefing in it (none of those has been read).
 - **Party control is ours.** Governor on the request date, senators in the 119th Congress; Virginia counts as Democratic-led from January 17, 2026. POLITICO excluded non-natural disasters and we don't.
 - **OpenFEMA moves.** Turndowns post in batches weeks after the decision, so a rerun later will move requests out of "no OpenFEMA record". The OpenFEMA files are downloaded at run time, not pinned.
 - **What we looked at first.** disasterdata.io's tracker (above). [Pospisil's dataset](https://johnpospisil.github.io/disaster-aid-politics/data/) and [Rumbach's chart](https://andrewrumbach.com/viz/viz_processing_time.html) compute waits from OpenFEMA alone, which our 96% match supports for decided requests. The extraction reuses the typed-call-and-saved-answer pattern of `fema-nrc-extraction-accuracy/`, which found the text layer reliable on born-digital FEMA pages, so we didn't send images.

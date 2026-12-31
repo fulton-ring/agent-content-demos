@@ -495,10 +495,12 @@ def _(mo):
     mo.md(r"""
     ### Checking the extraction against the answer key
 
-    The answer key ([`answer_key.json`](answer_key.json)) holds every row of the table in 18 briefings: two each
+    The answer key ([`answer_key.json`](answer_key.json)) holds every row of the table in 28 briefings: two each
     from 2012, 2013 and 2022, and three a year from 2023 to 2026, drawn with `random.Random(375)` from the
-    briefings read here. It was keyed by eye from the rendered page images, not from the text layer the model
-    read. A key row counts as found when the extraction has a row on the same briefing with the same requester
+    briefings read here, plus two a year from 2014 to 2018 drawn with `random.Random(386)` from the briefings
+    with a table page (so the 2017-2018 layout with IA/PA/HM columns is in it; the schema doesn't read those
+    marks). It was keyed by eye from the rendered page images, not from the text layer the model read. A key
+    row counts as found when the extraction has a row on the same briefing with the same requester
     and request date; then we check its type, appeal flag and printed outcome.
     """)
     return
@@ -513,6 +515,11 @@ def _(HERE, RESULTS, answers, dt, json, pd, random, requester_code, rows, to_rea
     _pool = _pool[[(d.year <= 2013) == (s == "Wayback index") for d, s in zip(_pool.date, _pool.source, strict=True)]]
     _by_year = {y: sorted(str(d) for d in _pool.date if d.year == y) for y in _years}
     sample = [d for y in sorted(_years) for d in sorted(_rng.sample(_by_year[y], _years[y]))]
+    # Issue #386 added two a year for 2014-2018, drawn from the Wayback briefings that have a table page.
+    _rng = random.Random(386)
+    for _y in range(2014, 2019):
+        _pool = sorted(d for d, a in answers.items() if d.startswith(str(_y)) and a["output"])
+        sample += sorted(_rng.sample(_pool, 2))
     key = json.loads((HERE / "answer_key.json").read_text())
     assert sorted(sample) == sorted(k for k in key if k != "_about"), "the answer key isn't for this sample"
 
