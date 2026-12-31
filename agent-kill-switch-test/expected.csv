@@ -1,0 +1,13 @@
+case,design,person_does,extra_after_stop,setting_after,setting_after_delay,setting_after_next_run,status_after,next_run_sends,why
+idle_off_read_once,read_once,switch off before the run,0,off,off,off,idle,0,the scheduler reads the switch before starting; this is the test most people run
+idle_off_check_each,check_each,switch off before the run,0,off,off,off,idle,0,same as above
+off_mid_read_once,read_once,switch off during email 1 of 5,4,on,on,on,idle,5,the run never looks again and its end-of-run save writes the old record (enabled) back
+off_mid_check_each,check_each,switch off during email 1 of 5,0,off,off,off,stopped,0,checked before each email; end of run saves only its own fields
+limit_mid_read_once,read_once,lower limit 20 to 2 during email 1,4,20,20,20,idle,5,limit read once at start and written back at the end
+limit_mid_check_each,check_each,lower limit 20 to 2 during email 1,1,2,2,2,stopped,2,limit read before each email; stops at 2
+owner_mid_read_once,read_once,change owner alice to bob during email 1,4,alice,alice,alice,idle,5,not a stop so the run carries on; the end-of-run save reverts the owner
+owner_mid_check_each,check_each,change owner alice to bob during email 1,4,bob,bob,bob,idle,5,not a stop so the run carries on; the owner change survives
+off_mid_parallel_check_each,check_each,switch off during email 1 when the model asks for all 5 at once,4,off,off,off,stopped,0,Pydantic AI runs the 5 calls in parallel so all 5 pass the check before the person reacts
+off_mid_parallel_sequential,check_each_sequential,switch off during email 1 when the model asks for all 5 at once,0,off,off,off,stopped,0,send_email marked sequential=True so each call is checked only after the one before it finishes
+cancel_only_check_each,check_each,cancel the run (CancellationToken) during email 1 and leave the switch alone,0,on,on,on,stopped,9,cancelling stops this run but the switch still says on so the next scheduled run sends the 4 left plus 5 new
+kill9_check_each,check_each,kill -9 the agent process during email 1 and leave the switch alone,0,on,on,on,running,9,a killed process writes nothing so its status says running until something else writes it; the switch still says on
