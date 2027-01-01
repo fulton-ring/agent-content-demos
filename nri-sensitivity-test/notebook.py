@@ -88,6 +88,8 @@ def _(mo):
       University of South Carolina's BRIC index, at county level; tracts inherit their county's).
     - `CRF_VALUE`, `RISK_VALUE`, `RISK_RATNG`: FEMA's published Community Risk Factor, risk in
       dollars and rating, which we use as the answer key.
+    - For counties also `COUNTY`, `POPULATION` and `SOVI_RATNG`, FEMA's published social
+      vulnerability rating, for the county list in Step 4b.
 
     The download is cached in `NRI_CACHE` so a rerun doesn't fetch it again.
     """)
@@ -113,8 +115,11 @@ def _(cache, log, pd, requests):
     layers = {
         "tracts_v120": ("National_Risk_Index_Census_Tracts", ["TRACTFIPS", *fields]),
         "tracts_v119": ("National_Risk_Index_Census_Tracts_(March_2023)", ["TRACTFIPS", *fields]),
-        "counties_v120": ("National_Risk_Index_Counties", fields),
-        "counties_v119": ("National_Risk_Index_Counties_(March_2023)", fields),
+        "counties_v120": ("National_Risk_Index_Counties", [*fields, "COUNTY", "SOVI_RATNG"]),
+        "counties_v119": (
+            "National_Risk_Index_Counties_(March_2023)",
+            [*fields, "COUNTY", "SOVI_RATNG"],
+        ),
     }
 
     def download(service: str, columns: list[str]) -> pd.DataFrame:
@@ -144,7 +149,7 @@ def _(cache, log, pd, requests):
     raw = {}
     for _name, (_service, _columns) in layers.items():
         _path = cache / f"{_name}.parquet"
-        if not _path.exists():
+        if not _path.exists() or list(pd.read_parquet(_path).columns) != _columns:
             log.info("downloading %s", _service)
             download(_service, _columns).to_parquet(_path)
         raw[_name] = pd.read_parquet(_path)
@@ -449,7 +454,18 @@ def _(mo):
 
 @app.cell
 def _(bands, community_risk_factor, pd, raw, rate, tracts):
-    _cols = ["STCOFIPS", "EAL_VALT", "SOVI_SCORE", "RESL_VALUE", "RISK_VALUE", "RISK_RATNG"]
+    _cols = [
+        "STCOFIPS",
+        "COUNTY",
+        "STATEABBRV",
+        "POPULATION",
+        "EAL_VALT",
+        "SOVI_SCORE",
+        "SOVI_RATNG",
+        "RESL_VALUE",
+        "RISK_VALUE",
+        "RISK_RATNG",
+    ]
     counties = (
         raw["counties_v120"][_cols]
         .merge(raw["counties_v119"][_cols], on="STCOFIPS", suffixes=("_v120", "_v119"))
@@ -541,7 +557,7 @@ def _(counties, county_risk, pd, rate, stats):
         ]
     ).set_index("comparison")
     county_changes
-    return (county_changes,)
+    return county_cdc, county_changes, county_cre
 
 
 @app.cell
@@ -564,6 +580,129 @@ def _(county_changes, fema_band, mo):
     Summing tracts instead, as our scratch analysis did, gives about half the change
     ({_summed["share changing band"]:.1%} changing band, rank correlation
     {_summed["rank correlation"]:.3f}).
+    """)
+    return
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
+    ## Step 4b. Which counties change
+
+    GAO reported that more than half of counties would get a different social vulnerability
+    rating. That is a statement about the vulnerability input, not the composite, so we count
+    both for the same 3,135 counties. Social vulnerability ratings are FEMA's published ones:
+    quintiles of CDC SVI in v1.19 and of CRE in v1.20. Composite ratings are the k-means bands of
+    the two v1.20 county risk values from Step 4, with CDC SVI swapped in and with CRE as
+    published. A change is counted from CDC SVI to CRE, so "up" means CRE rates the county higher.
+
+    Every county is written to `results/county_swap.csv`.
+    """)
+    return
+
+
+@app.cell
+def _(bands, counties, county_cdc, county_changes, county_cre, pd, rate, stats):
+    _code = {name: i for i, name in enumerate(bands)}
+    _name = dict(enumerate(bands))
+    _sv_cdc = counties.SOVI_RATNG_v119.map(_code)
+    _sv_cre = counties.SOVI_RATNG_v120.map(_code)
+    assert _sv_cdc.notna().all() and _sv_cre.notna().all()
+    _risk_cdc, _risk_cre = rate(county_cdc), rate(county_cre)
+    county_swap = pd.DataFrame(
+        {
+            "county": counties.COUNTY_v120,
+            "state": counties.STATEABBRV_v120,
+            "population": counties.POPULATION_v120.astype(int),
+            "sv_score_cdc": counties.SOVI_SCORE_v119.round(4),
+            "sv_score_cre": counties.SOVI_SCORE_v120.round(4),
+            "sv_rating_cdc": counties.SOVI_RATNG_v119,
+            "sv_rating_cre": counties.SOVI_RATNG_v120,
+            "sv_band_change": (_sv_cre - _sv_cdc).astype(int),
+            "risk_rating_cdc": _risk_cdc.map(_name),
+            "risk_rating_cre": _risk_cre.map(_name),
+            "risk_band_change": _risk_cre - _risk_cdc,
+        }
+    ).rename_axis("fips")
+    _moved = county_swap.risk_band_change != 0
+    assert _moved.sum() == county_changes.iloc[0]["change band"]
+    _sv_moves = county_swap.sv_band_change.abs()
+    county_sv = pd.Series(
+        {
+            "counties": len(county_swap),
+            "SV score rank correlation, CDC SVI (v1.19) vs CRE (v1.20)": stats.spearmanr(
+                county_swap.sv_score_cdc, county_swap.sv_score_cre
+            ).statistic,
+            "change SV rating": int((_sv_moves > 0).sum()),
+            "share changing SV rating": float((_sv_moves > 0).mean()),
+            "move 2+ SV bands": int((_sv_moves >= 2).sum()),
+            "SV rating up under CRE": int((county_swap.sv_band_change > 0).sum()),
+            "SV rating down under CRE": int((county_swap.sv_band_change < 0).sum()),
+            "change composite rating": int(_moved.sum()),
+            "composite up under CRE": int((county_swap.risk_band_change > 0).sum()),
+            "composite down under CRE": int((county_swap.risk_band_change < 0).sum()),
+            "composite unchanged but SV moves 2+ bands": int(
+                ((county_swap.risk_band_change == 0) & (_sv_moves >= 2)).sum()
+            ),
+            "people in counties whose composite changes": int(county_swap.population[_moved].sum()),
+        }
+    )
+    county_sv
+    return county_sv, county_swap
+
+
+@app.cell
+def _(county_swap, np):
+    _changed = county_swap[county_swap.risk_band_change != 0]
+    by_state = (
+        _changed.assign(
+            direction=np.where(_changed.risk_band_change > 0, "up under CRE", "down under CRE")
+        )
+        .pivot_table(index="state", columns="direction", values="county", aggfunc="count")
+        .fillna(0)
+        .astype(int)
+    )
+    by_state["counties changing"] = by_state.sum(axis=1)
+    by_state["people"] = _changed.groupby("state").population.sum()
+    by_state = by_state.sort_values("counties changing", ascending=False)
+    by_state
+    return (by_state,)
+
+
+@app.cell
+def _(county_swap):
+    _same = county_swap[county_swap.risk_band_change == 0]
+    _cols = ["county", "state", "population", "sv_rating_cdc", "sv_rating_cre", "risk_rating_cre"]
+    hidden_moves = (
+        _same.assign(
+            size=_same.sv_band_change.abs(),
+            score_gap=(_same.sv_score_cre - _same.sv_score_cdc).abs(),
+        )
+        .sort_values(["size", "score_gap"], ascending=False)
+        .head(20)[["sv_band_change", *_cols]]
+    )
+    hidden_moves
+    return (hidden_moves,)
+
+
+@app.cell
+def _(by_state, county_sv, mo):
+    _top = by_state.head(5)
+    _states = ", ".join(f"{s} ({n})" for s, n in _top["counties changing"].items())
+    mo.md(rf"""
+    **Result.** The vulnerability input moves a lot more than the composite. Between CDC SVI
+    (v1.19) and CRE (v1.20), {county_sv["change SV rating"]:,} of {county_sv["counties"]:,}
+    counties ({county_sv["share changing SV rating"]:.0%}) get a different social vulnerability
+    rating and {county_sv["move 2+ SV bands"]:,} move two or more bands; the county scores
+    correlate at {county_sv.iloc[1]:.2f}. That is in line with GAO's "more than half". But only
+    {county_sv["change composite rating"]:,} counties change composite rating
+    ({county_sv["composite up under CRE"]:,} up, {county_sv["composite down under CRE"]:,} down),
+    home to {county_sv["people in counties whose composite changes"] / 1e6:.1f} million people.
+    The states with the most changes are {_states}.
+
+    In {county_sv["composite unchanged but SV moves 2+ bands"]:,} counties the vulnerability
+    rating moves two or more bands and the composite doesn't move at all. The second table lists
+    those that moved furthest: the cap on the Community Risk Factor absorbed the change.
     """)
     return
 
@@ -732,6 +871,8 @@ def _(
     aggregation,
     cdrz,
     county_changes,
+    county_sv,
+    county_swap,
     crf_checks,
     decomposition,
     json,
@@ -748,6 +889,7 @@ def _(
     county_changes.to_csv(results / "county_changes.csv")
     decomposition.to_csv(results / "churn_decomposition.csv")
     cdrz.to_csv(results / "cdrz_estimate.csv")
+    county_swap.to_csv(results / "county_swap.csv")
     _swap = county_changes.iloc[0]
     summary = {
         "tracts_matched": int(tract_swap["tracts"]),
@@ -761,6 +903,18 @@ def _(
         "county_swap_band_change_share": round(float(_swap["share changing band"]), 3),
         "county_swap_top100_overlap": int(_swap["top-100 overlap"]),
         "county_published_label_changes": published_churn,
+        "county_sv_rank_corr": round(float(county_sv.iloc[1]), 3),
+        "county_sv_rating_changes": int(county_sv["change SV rating"]),
+        "county_sv_rating_change_share": round(float(county_sv["share changing SV rating"]), 3),
+        "county_sv_moves_2plus": int(county_sv["move 2+ SV bands"]),
+        "county_sv_moves_2plus_composite_unchanged": int(
+            county_sv["composite unchanged but SV moves 2+ bands"]
+        ),
+        "county_swap_composite_up": int(county_sv["composite up under CRE"]),
+        "county_swap_composite_down": int(county_sv["composite down under CRE"]),
+        "county_swap_population_changing": int(
+            county_sv["people in counties whose composite changes"]
+        ),
         "churn_shapley_share": decomposition.iloc[:4, 3].round(3).to_dict(),
     }
     (results / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")

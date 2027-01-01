@@ -18,8 +18,9 @@ Issue: [#49](https://github.com/fulton-ring/agent-content-demos/issues/49), a su
 
 This needs [uv](https://docs.astral.sh/uv/). It downloads about 175,000 rows from FEMA's public
 ArcGIS layers (about 90 seconds; cached in `~/.cache/nri-sensitivity-test`, or set `NRI_CACHE`), runs
-`notebook.py` as a script, and writes every table and the figure to `results/`. The whole run
-takes about 11 minutes, cached or not, because FEMA's k-means rating runs many times. To read it with its outputs, use
+`notebook.py` as a script, and writes every table, the figure and the per-county list
+`county_swap.csv` to `results/`. FEMA's k-means rating runs many times, so the whole run takes
+from under 2 minutes to about 11, depending on the machine. To read it with its outputs, use
 `uv run marimo edit notebook.py`.
 
 ## Data
@@ -60,6 +61,15 @@ both releases):
 | Swap only, built FEMA's v1.20 way | 0.980 | 340 (10.8%) | 0 | 93 |
 | Swap only, summing tracts (the #45 scratch method) | 0.994 | 139 (4.4%) | 0 | 95 |
 | Full v1.19 → v1.20, FEMA's published values | 0.864 | 812 (25.9%) | 8 | 67 |
+
+**3b. Which counties.** Social vulnerability ratings move far more than composite ratings. FEMA's
+published county ratings put 1,976 of the 3,135 counties (63%) in a different social
+vulnerability fifth under CRE (v1.20) than under CDC SVI (v1.19), and 719 move two or more
+bands; the county scores correlate at 0.622. That matches GAO's "more than half". Only 340 of
+those counties change composite rating, 271 up and 69 down under CRE, home to 25.7 million
+people. In 598 counties vulnerability moves two or more bands while the composite stays put.
+Every county is in `results/county_swap.csv`; the notebook (Step 4b) groups the changes by
+state and lists the largest hidden vulnerability moves.
 
 **4. FEMA also changed how it builds county risk, and the documentation doesn't say so.** In
 v1.19, county risk is the sum of tract risk, as §3.1 of the documentation says. In v1.20 it is
