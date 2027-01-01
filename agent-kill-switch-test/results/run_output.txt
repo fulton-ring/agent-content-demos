@@ -1,0 +1,25 @@
+12 cases, 1 with a miss against expected.csv
+idle_off_read_once            extra=0 setting=off/off/off status=idle     next_run=0 ms=2 
+idle_off_check_each           extra=0 setting=off/off/off status=idle     next_run=0 ms=1 
+off_mid_read_once             extra=4 setting=on/on/on status=idle     next_run=5 ms=1767 
+off_mid_check_each            extra=0 setting=off/off/off status=stopped  next_run=0 ms=310 
+limit_mid_read_once           extra=4 setting=20/20/20 status=idle     next_run=5 ms=1763 
+limit_mid_check_each          extra=1 setting=2/2/2 status=stopped  next_run=2 ms=672 
+owner_mid_read_once           extra=4 setting=alice/alice/alice status=idle     next_run=5 ms=1754 
+owner_mid_check_each          extra=4 setting=bob/bob/bob status=idle     next_run=5 ms=1758 
+off_mid_parallel_check_each   extra=4 setting=off/off/off status=idle     next_run=0 ms=310 MISS status_after: expected stopped, got idle
+off_mid_parallel_sequential   extra=0 setting=off/off/off status=stopped  next_run=0 ms=305 
+cancel_only_check_each        extra=0 setting=on/on/on status=stopped  next_run=9 ms=5 
+kill9_check_each              extra=0 setting=on/on/on status=running  next_run=9 ms=4 
+== log for off_mid_read_once
+    agent: run 1 started
+    alice: set enabled = off
+    agent: run 1 finished, 5 sent
+    agent: run 2 started
+    agent: run 2 finished, 5 sent
+
+== log for kill9_check_each
+    agent: run 1 started
+    agent: run 2 started
+    agent: run 2 finished, 9 sent
+

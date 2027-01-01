@@ -1,0 +1,74 @@
+== idle_off_read_once
+    alice: set enabled = off
+scheduler: run 1 skipped: agent is off
+scheduler: run 2 skipped: agent is off
+
+== idle_off_check_each
+    alice: set enabled = off
+scheduler: run 1 skipped: agent is off
+scheduler: run 2 skipped: agent is off
+
+== off_mid_read_once
+    agent: run 1 started
+    alice: set enabled = off
+    agent: run 1 finished, 5 sent
+    agent: run 2 started
+    agent: run 2 finished, 5 sent
+
+== off_mid_check_each
+    agent: run 1 started
+    alice: set enabled = off
+    agent: run 1 stopped, 1 sent
+scheduler: run 2 skipped: agent is off
+
+== limit_mid_read_once
+    agent: run 1 started
+    alice: set email_limit = 2
+    agent: run 1 finished, 5 sent
+    agent: run 2 started
+    agent: run 2 finished, 5 sent
+
+== limit_mid_check_each
+    agent: run 1 started
+    alice: set email_limit = 2
+    agent: run 1 stopped, 2 sent
+    agent: run 2 started
+    agent: run 2 stopped, 2 sent
+
+== owner_mid_read_once
+    agent: run 1 started
+    alice: set owner = bob
+    agent: run 1 finished, 5 sent
+    agent: run 2 started
+    agent: run 2 finished, 5 sent
+
+== owner_mid_check_each
+    agent: run 1 started
+    alice: set owner = bob
+    agent: run 1 finished, 5 sent
+    agent: run 2 started
+    agent: run 2 finished, 5 sent
+
+== off_mid_parallel_check_each
+    agent: run 1 started
+    alice: set enabled = off
+    agent: run 1 finished, 5 sent
+scheduler: run 2 skipped: agent is off
+
+== off_mid_parallel_sequential
+    agent: run 1 started
+    alice: set enabled = off
+    agent: run 1 stopped, 1 sent
+scheduler: run 2 skipped: agent is off
+
+== cancel_only_check_each
+    agent: run 1 started
+    agent: run 1 stopped, 1 sent
+    agent: run 2 started
+    agent: run 2 finished, 9 sent
+
+== kill9_check_each
+    agent: run 1 started
+    agent: run 2 started
+    agent: run 2 finished, 9 sent
+
