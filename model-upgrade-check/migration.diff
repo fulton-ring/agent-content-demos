@@ -1,0 +1,38 @@
+--- a/agent-report-audit/audit.py
++++ b/agent-report-audit/audit.py
+@@ -275,7 +275,7 @@
+     ## Step 1: what each report says it checked
+ 
+     We classify all the finish comments, not a sample, since the call is cheap. One typed call per comment
+-    (Claude Sonnet 5.5 through OpenRouter, temperature 0) returns four lists. The model has to quote or closely
++    (Claude Sonnet 5.6 at low effort through OpenRouter) returns four lists. The model has to quote or closely
+     paraphrase the report for each item, so a reader can check an empty list against the text.
+ 
+     - **checks:** a check the worker says it ran on its own work, and what it found ("ran `./run.sh` from a clean
+@@ -381,8 +381,13 @@
+ 
+ @app.cell
+ async def _(REPORT_INSTRUCTIONS, REVIEW_INSTRUCTIONS, ReportClaims, ReviewFindings, finishes, issues):
+-    MODEL = "openrouter:anthropic/claude-sonnet-5.5"
+-    SETTINGS = OpenRouterModelSettings(temperature=0, max_tokens=3000, openrouter_usage={"include": True})
++    MODEL = "openrouter:anthropic/claude-sonnet-5.6"
++    SETTINGS = OpenRouterModelSettings(
++        max_tokens=3000,
++        openrouter_usage={"include": True},
++        openrouter_reasoning={"effort": "low"},
++        openrouter_provider={"require_parameters": True},
++    )
+ 
+     async def ask(saved: Path, agent: Agent, text: str, slots: asyncio.Semaphore) -> None:
+         answer = {"output": None, "usd": 0.0, "seconds": 0.0, "error": ""}
+--- a/agent-report-audit/README.md
++++ b/agent-report-audit/README.md
+@@ -28,7 +28,7 @@
+ 2. **Finding the reports.** Every comment is posted under one account, so authors are told apart by how a comment
+    starts (`Worker started`, `Research manager review`, `Plan`...). A finish comment is any other comment that
+    says `Ready for review` or `Stopped at`. Each is paired with the next manager review on its issue or its PR.
+-3. **What each report says.** A typed call (Pydantic AI, Claude Sonnet 5.5 on OpenRouter, temperature 0) lists
++3. **What each report says.** A typed call (Pydantic AI, Claude Sonnet 5.6 on OpenRouter, low effort) lists
+    the checks the report says it ran, whether it says it re-ran from a clean checkout, what it says it didn't
+    check, and what failed.
+ 4. **Whether the claim held.** A second typed call reads the report and the review together and lists every

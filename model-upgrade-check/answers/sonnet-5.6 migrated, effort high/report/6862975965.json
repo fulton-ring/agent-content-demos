@@ -1,0 +1,47 @@
+{
+ "output": {
+  "checks": [
+   "Reported numbers come from a clean-checkout run (the notebook plus `run.sh` takes about 12 minutes from a clean checkout)."
+  ],
+  "clean_rerun": true,
+  "unchecked": [
+   "vgi-mvt itself was not run, as it couldn't be installed; `pmtiles` + `mapbox-vector-tile` were used to reproduce its raw/clip/merge modes.",
+   "The optional agent step was skipped.",
+   "The substation question was not run as such: HIFLD Next has no substations layer, so it became power plants."
+  ],
+  "failures": [
+   "vgi-mvt couldn't be installed because its worker installs from GitHub, which the sandbox policy blocked.",
+   "The reproduced merge doesn't glue id-less pieces.",
+   "HIFLD Next has no substations layer.",
+   "Tiles read raw at the top zoom got only 7/21 questions within 1% (all proximity, 0/14 totals).",
+   "Lower zooms did worse: 10/21 within 1% two zooms down and 6/21 four zooms down.",
+   "Error on the 13 numeric totals ranged from −99.9% to +640.6% raw (median +7.8%), −8.5% to 0.0% merged, and −97.6% to 0.0% merged four zooms down.",
+   "Raw tiles overcount points by about 7% (buffer copies) and 345 kV lines by 44%, and Texas counties come back as 1,881 rows for 254.",
+   "Two zooms down, point counts are short by 80–95% (`--drop-densest-as-needed`).",
+   "For attribute counts, tiles read far more data (1.2–9.0 MB) than GeoParquet (0.04–0.09 MB).",
+   "Tiles were slower: 0.33 s vs 0.19 s for proximity and 38.7 s vs 0.31 s for totals (tile side uses a pure-Python decoder).",
+   "Tile feature ids match neither OBJECTID nor GeoParquet row order on 7/7 layers, and are not stable across versions.",
+   "For counts and areas, the guide recommends GeoParquet rather than tiles.",
+   "One miss at the top zoom, merged: the largest territory's area (−8.5%).",
+   "254/2,931 territory polygons in the GeoParquet are invalid; WAPA's area is 1,829,047 km² by `ST_Area` but 1,516,903 km² after `ST_MakeValid`.",
+   "803 transmission lines (2–71 m long) are missing from the tiles even at the top zoom.",
+   "The two files of the same version have different columns (hospital tiles `ID` vs GeoParquet `source_ID`; three fire-station columns missing from the tiles)."
+  ]
+ },
+ "usd": 0.02103,
+ "seconds": 10.66011357307434,
+ "errors": [],
+ "stops": [
+  "end_turn"
+ ],
+ "tokens": [
+  {
+   "in": 2060,
+   "out": 1691,
+   "thinking": 826
+  }
+ ],
+ "providers": [
+  "Google"
+ ]
+}

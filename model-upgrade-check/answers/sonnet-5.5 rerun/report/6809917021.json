@@ -1,0 +1,51 @@
+{
+ "output": {
+  "checks": [
+   "Ran ./run.sh from a clean checkout; all numbers come from that run (2 h 15 min, cost $0)",
+   "Validated the static STAC tree (1,383 documents) with rashid 0.3.0 (validator behind portolan-cli 0.9.0): 0 of 330 layers pass, 11,019 errors, 1,586 warnings",
+   "Data pass on 25 sampled collections: no errors in GeoParquet or PMTiles",
+   "Live pass: range requests and CORS work; only errors are the two missing root files",
+   "Generated fixes on a local copy and re-validated: 33 errors remain; 857/857 catalogs, 493/526 collections, 299/330 layers pass",
+   "Live-probed the MCP server, JSON API, OGC API Features, STAC API, llms.txt and agent skills; all answered",
+   "Benchmarked tylertoo 0.8.0 against tippecanoe 2.49.0 on 27 layers (8 seeded per geometry class plus the largest of each class under 2.1 GB)"
+  ],
+  "clean_rerun": true,
+  "unchecked": [
+   "The published STAC API at /stac could not be validated because it has no catalog.json; the static tree in the bucket was validated instead",
+   "MD5 checksums are not verified because rashid only verifies SHA2-256",
+   "Two layers have no tippecanoe numbers; the code was fixed but they were not re-measured",
+   "The six layers over 2.1 GB were left out of the tiling benchmark for size",
+   "tippecanoe 2.79.0 was not tested; building it from source wasn't allowed in the sandbox, so 2.49.0 was used",
+   "Portolan's spec has no rules for the MCP server, JSON API, OGC API Features, STAC API, llms.txt, agent skills or version history",
+   "Writing real per-layer docs is not included in the 3 to 4 pipeline-day cost estimate",
+   "Nothing was changed in production"
+  ],
+  "failures": [
+   "The published STAC API fails PTL-GEN-000 because /stac has no catalog.json",
+   "Today 0 of 330 layers, 0 of 857 catalogs and 0 of 526 collections pass, with 11,019 errors and 1,586 warnings",
+   "About 7,900 errors come from absolute links pointing at two copies of the tree",
+   "Real gaps: no `updated` on 527 and no `via` on 519; `license: other` with no licence link on 523; no thumbnail, style or pmtiles:layers on about 510 each",
+   "After the generated fixes, 33 errors remain: 27 collections with no thumbnail and 6 with no source link for `via`",
+   "Warnings remain for 526 collection IDs containing slashes and 10 assets with no checksum",
+   "tylertoo needs EPSG:4326 or 3857; 8 of 27 layers needed reprojection first",
+   "tylertoo picks very different zooms, going deeper on points and lines and much shallower on small polygon layers",
+   "tylertoo's peak memory was higher on 19 of 25 layers",
+   "Features and columns differ on 23 of 25 layers",
+   "The FlatGeobuf step ran out of disk on one layer and hit NULL geometries on another, so those two have no tippecanoe numbers",
+   "Building tippecanoe 2.79.0 from source wasn't allowed in the sandbox"
+  ]
+ },
+ "usd": 0.015378,
+ "seconds": 8.080424547195435,
+ "errors": [],
+ "stops": [
+  "end_turn"
+ ],
+ "tokens": [
+  {
+   "in": 2339,
+   "out": 1070,
+   "thinking": 0
+  }
+ ]
+}
